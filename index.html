@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Borshuliak Bus: Пасажири</title>
+<meta name="description" content="Внутрішній блокнот перевізника для запису пасажирів. Дані зберігаються лише на цьому пристрої.">
+<meta property="og:title" content="Borshuliak Bus: Пасажири">
+<meta property="og:description" content="Внутрішній блокнот перевізника.">
+<meta name="theme-color" content="#33261d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Пасажири">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* Спільна база. Обидва значення публічні за призначенням: без ключа блокнота вони нічого не відкривають.
+   Секретний ключ (service_role, sb_secret_…) сюди вставляти не можна. */
+const CLOUD={url:"https://rsxgstodwkmdyfvhlszu.supabase.co",key:"sb_publishable_P4Uw2mx6IeovIuMp59Zg_g_wFCdX78d"};
+</script>
+<style>
+:root{
+  --L:44px; --margin:44px;
+  --ink:#1c2233; --soft:#4d5566; --rule:#b4cbe0; --red:#c4574f;
+  --cover:#33261d; --btn:#fffaf0; --blue:#0b4f9c; --green:#14663a; --danger:#9b2c22;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--cover);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #e8a100;outline-offset:1px}
+.wrap{max-width:1180px;margin:0 auto;padding:8px}
+.btn{min-height:48px;padding:8px 14px;color:var(--ink);background:var(--btn);border:1px solid #8c7a66;border-radius:8px;font-weight:600;line-height:1.2}
+.btn:active{background:#eadfc9}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.top .btn{min-height:44px;padding:4px;font-size:14px;white-space:nowrap}
+@media(min-width:560px){.top .btn{font-size:16px}}
+.banner{background:#ffe9a8;border:2px solid #9a6b00;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.banner .btn{margin:8px 8px 0 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:sticky;top:env(safe-area-inset-top);z-index:3;background:var(--cover);padding:4px 0}
+.tabs button{min-height:48px;border:0;border-radius:8px 8px 0 0;background:#665748;color:#fff;font-weight:700;padding:4px}
+.tabs button[aria-selected=true]{background:#fdf9ee;color:var(--ink);box-shadow:inset 0 -5px 0 var(--c)}
+
+.book{display:grid;grid-template-columns:minmax(0,1fr);touch-action:pan-y pinch-zoom;perspective:1800px}
+.page{--c:var(--blue);background:#fdf9ee;border-radius:4px 10px 10px 4px;min-width:0;padding-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.4);position:relative}
+.page.it{--c:var(--green);background:#fbfaf3}
+.book[data-side=ua] .page.it,.book[data-side=it] .page.ua{display:none}
+.flag{display:flex;height:8px;border-radius:4px 10px 0 0;overflow:hidden}
+.flag i{flex:1}
+.ua .flag i:nth-child(1){background:#1763b6}.ua .flag i:nth-child(2){background:#f4c51c}
+.it .flag i:nth-child(1){background:#178a4c}.it .flag i:nth-child(2){background:#fff}.it .flag i:nth-child(3){background:#cd3a3f}
+.head{padding:8px 12px 8px var(--margin);border-bottom:2px solid var(--c)}
+.head h2{margin:0;font:700 26px/1.2 Georgia,"Times New Roman",serif;color:var(--c)}
+.date{display:block;width:100%;text-align:left;min-height:48px;margin:4px 0;padding:6px 10px;background:transparent;border:1px dashed var(--c);border-radius:8px;font-weight:600}
+.date small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.count{color:var(--soft);font-size:16px}
+.sheet{position:relative;min-height:calc(var(--L) * 7);background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--L) - 1px),var(--rule) calc(var(--L) - 1px),var(--rule) var(--L))}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--margin) - 5px);width:1px;background:var(--red)}
+ol{list-style:none;margin:0;padding:0}
+li.p{position:relative;padding:0 8px 0 var(--margin);line-height:var(--L)}
+li.p.flash{background:rgba(255,213,74,.45)}
+.t{position:relative;top:10px;overflow-wrap:anywhere}
+.num{position:absolute;left:0;width:calc(var(--margin) - 8px);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.note,.main{display:block;width:100%;background:none;border:0;padding:0;text-align:left;line-height:var(--L);min-height:var(--L)}
+.note{font-style:italic;color:#7a3b00;white-space:pre-wrap}
+.main{display:grid;grid-template-columns:minmax(0,1fr) fit-content(46%);column-gap:8px;align-items:start}
+.who{font-weight:700;font-size:17px}
+.city{text-align:right;font-weight:600;color:var(--c)}
+.from{font-weight:400;font-size:14px;color:var(--soft)}
+/* маршрут: поруч із ПІБ, а коли не вміщується, окремим рядком; назви не рвуться, поки вміщуються в рядок */
+.main.routed{display:flex;flex-wrap:wrap;justify-content:space-between}
+.routed .city{text-align:left;max-width:100%}
+.from,.to{display:inline-block;max-width:100%;vertical-align:top}
+.route{font-size:15px;color:var(--soft);overflow-wrap:anywhere}
+.sugg{list-style:none;margin:2px 0 0;padding:0;max-height:200px;overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #7d6d5a;border-radius:8px;font-weight:400}
+.sugg li{min-height:44px;padding:9px 12px;font-size:18px;cursor:pointer;border-bottom:1px solid #e4d9c4;overflow-wrap:anywhere}
+.sugg li[aria-selected=true],.sugg li:hover{background:#ffe9a8}
+.f label{display:block}
+.sugg-open .stick{position:static}
+.contacts{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:10px}
+.contacts>*{display:inline-block;min-height:var(--L);min-width:44px;line-height:var(--L);max-width:100%}
+a{color:var(--blue);text-decoration:none}
+a .t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.phone{font-weight:600;font-variant-numeric:tabular-nums}
+.badge{font-size:14px;font-weight:700;color:var(--soft)}
+.warn{color:#8a4b00}
+.chip{color:var(--soft)}
+a.chip{color:var(--blue)}
+.contacts>.acts{display:flex;column-gap:12px;margin-left:auto}
+.act{min-width:44px;min-height:var(--L);line-height:var(--L);background:none;border:0;padding:0;color:var(--danger);text-align:center}
+.short{display:none}
+.act.back{color:var(--blue)}
+.act .t{text-decoration:underline}
+li.struck .note .t,li.struck .who,li.struck .city,li.struck .from,li.struck .phone .t,li.struck .chip .t,li.struck .badge .t{text-decoration:line-through;text-decoration-thickness:2px;color:#6b6f7a}
+.empty{margin:0;padding:0 12px 0 var(--margin);line-height:var(--L);color:var(--soft)}
+.add{display:block;margin:12px 12px 0 var(--margin);width:calc(100% - var(--margin) - 12px);border:2px solid var(--c);color:var(--c)}
+.under{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:10px;color:#f3e9d8}
+
+.install{background:#fdf9ee;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.install span{flex:1 1 180px}
+.note-local{flex-basis:100%;text-align:center;margin:4px 0 0;font-size:15px}
+ol.steps{list-style:decimal;padding-left:22px}
+ol.steps li{margin:6px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:#241a13;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:flex;justify-content:center;gap:8px}
+.bar .btn{min-height:56px;flex:1 1 0;max-width:260px;padding:6px}
+.bar .arrow{font-size:28px;flex:0 0 64px}
+
+@media(max-width:879px){
+  :root{--margin:38px}
+  .wrap{padding-left:4px;padding-right:4px}
+  li.p{padding-right:4px}
+  .contacts{column-gap:4px;font-size:16px}
+  .routed .who{flex-basis:100%}
+  .badge{font-size:13px;min-width:0!important}
+  .full{display:none}.short{display:inline}
+  .act .short{font-size:20px;line-height:1}
+  .act .short.t{text-decoration:none}
+}
+@media(max-width:359px){
+  dialog .checks{gap:2px}
+  dialog .checks label{font-size:12px;padding:4px 0}
+  dialog .dlg{padding:8px}
+  :root{--margin:32px}
+  .who{font-size:16px}
+  .city{font-size:15px}
+  .contacts{column-gap:2px;font-size:15px}
+}
+@media(min-width:880px){
+  .tabs{display:none}
+  .book{grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#1d140e;padding:0 6px}
+  .book[data-side] .page.ua,.book[data-side] .page.it{display:block}
+  .page.ua{border-radius:10px 0 0 10px;box-shadow:inset -22px 0 24px -22px rgba(60,40,20,.55)}
+  .page.it{border-radius:0 10px 10px 0;box-shadow:inset 22px 0 24px -22px rgba(60,40,20,.55);border-left:2px solid #a8967c}
+  .ua .flag{border-radius:10px 0 0 0}.it .flag{border-radius:0 10px 0 0}
+  .bar #addBar{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .book.fwd .page{animation:fwd .24s ease-out}
+  .book.bwd .page{animation:bwd .24s ease-out}
+}
+@keyframes fwd{from{transform:rotateY(-14deg) translateX(18px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes bwd{from{transform:rotateY(14deg) translateX(-18px);opacity:.3}to{transform:none;opacity:1}}
+
+dialog{width:min(560px,calc(100% - 16px));max-height:calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;border-radius:12px;background:#fdf9ee;color:var(--ink);padding:0;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(20,12,6,.65)}
+.dlg{padding:14px}
+.dlg h3{margin:0 0 8px;font:700 21px/1.3 Georgia,"Times New Roman",serif}
+.dlg p{margin:6px 0;overflow-wrap:anywhere}
+.f{display:block;margin:10px 0;font-weight:600}
+.f input,.f select,.f textarea{display:block;width:100%;min-width:0;min-height:48px;margin-top:4px;padding:8px 10px;font-size:18px;font-weight:400;background:#fff;border:1px solid #7d6d5a;border-radius:8px}
+.f textarea{min-height:84px;resize:vertical}
+.hint{display:block;font-weight:400;font-size:16px;color:var(--soft);min-height:1.4em}
+.hint.warn,.err{color:#8a3b00}
+.err{font-weight:700}
+.checks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:4px;margin:8px 0}
+.checks label{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding:4px 2px;border:1px solid #7d6d5a;border-radius:8px;background:#fff;font-size:clamp(13px,3.5vw,16px);font-weight:600;min-width:44px;cursor:pointer}
+.checks input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.checks label:has(input:checked){background:var(--blue);border-color:var(--blue);color:#fff}
+.checks label:focus-within{outline:3px solid #e8a100}
+.wide{width:100%}
+.brand{margin:0 0 4px;text-align:center;font:700 14px/18px Georgia,"Times New Roman",serif;color:#f3e9d8}
+.sync{margin:0 0 4px;text-align:center;color:#f3e9d8;font-size:14px}
+.sync.bad{color:#1c2233;background:#ffe9a8;border-radius:8px;padding:6px 10px;font-weight:700}
+.person h3{margin:0}
+.person .sub{margin:0;color:var(--soft);font-size:15px}
+.person .done{margin:4px 0 0;color:var(--green);font-weight:700}
+.person .f{margin:8px 0 0;font-size:15px}
+.person .f input,.person .f textarea{margin-top:2px}
+.person .f textarea{min-height:48px;max-height:160px;resize:none;line-height:1.4}
+.person .hint{min-height:0;font-size:15px}
+.places{display:grid;grid-template-columns:minmax(0,1fr);column-gap:8px}
+.places .sugg{font-size:18px}
+@media(min-width:360px){.places{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.places .sugg{grid-column:1/-1;order:1}}
+summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font-weight:600}
+.person .err{margin:0}
+.person .row{margin-top:4px}
+.person .row .btn{flex:1 1 120px;padding:6px 8px}
+.cancel{flex:1 0 100%;min-height:44px;background:none;border:0;color:var(--soft);text-decoration:underline}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row .btn{flex:1 1 130px}
+.stick{position:sticky;bottom:0;background:#fdf9ee;padding:10px 0 12px;margin-bottom:-14px}
+.three{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1fr);gap:6px}
+.menu .btn{display:block;width:100%;margin-top:8px;text-align:left}
+.results .btn{display:block;width:100%;margin-top:6px;text-align:left;font-weight:400;overflow-wrap:anywhere}
+
+.toast{position:fixed;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;margin:0 auto;max-width:520px;background:#111;color:#fff;border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.toast .btn{color:var(--ink);flex:none}
+
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  :root{--L:26px;--margin:34px}
+  body{background:#fff;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.tabs,.bar,.under,.install,.sync,.add,.act,.toast,.banner,dialog{display:none!important}
+  .wrap{padding:0;max-width:none}
+  .brand{color:#000}
+  .book,.book[data-side]{display:grid;grid-template-columns:1fr 1fr;gap:6mm;background:none;padding:0;animation:none}
+  .book[data-side] .page.ua,.book[data-side] .page.it{display:block;box-shadow:none;border:1px solid #999;border-radius:0;animation:none}
+  .head h2{font-size:18px}
+  .date{border:0;padding:0;min-height:0}
+  .date small{display:none}
+  .route,.count{font-size:12px}
+  .t{top:5px}
+  .full{display:inline!important}.short{display:none!important}
+  .who{font-size:13px}
+  .sheet{min-height:calc(var(--L) * 16)}
+  .contacts>*{min-width:0}
+  a,a.chip{color:#000;text-decoration:none}
+  li.p{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<noscript><p style="background:#fff;padding:16px">Для роботи блокнота увімкніть JavaScript.</p></noscript>
+<div class="wrap">
+  <h1 class="brand">Borshuliak Bus: Пасажири</h1>
+  <div class="banner" id="banner" role="alert" hidden></div>
+  <div class="install" id="install" hidden><span>Поставте блокнот на телефон, щоб він відкривався як додаток.</span><button class="btn primary" id="bInstall">Як встановити</button><button class="btn" id="bLater">Сховати</button></div>
+  <nav class="top" aria-label="Дії">
+    <button class="btn" id="bSearch">Пошук</button>
+    <button class="btn" id="bJump" aria-label="Перейти до дати">До дати</button>
+    <button class="btn" id="bMenu">Меню</button>
+  </nav>
+  <p class="sync" id="sync" role="status" hidden></p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabUa" style="--c:#1763b6"></button>
+    <button role="tab" id="tabIt" style="--c:#178a4c"></button>
+  </div>
+  <main class="book" id="book" data-side="ua">
+    <section class="page ua" data-side="ua" aria-label="З України"></section>
+    <section class="page it" data-side="it" aria-label="З Італії"></section>
+  </main>
+  <div class="under">
+    <span id="pos" aria-live="polite"></span>
+    <button class="btn" id="bDrop" hidden>Прибрати цей порожній рейс</button>
+    <p class="note-local" id="localNote"></p>
+  </div>
+</div>
+<nav class="bar" aria-label="Гортання">
+  <button class="btn arrow" id="prev" aria-label="Попередня сторінка">←</button>
+  <button class="btn primary" id="addBar">+ Пасажир</button>
+  <button class="btn arrow" id="next" aria-label="Наступна сторінка">→</button>
+</nav>
+<div class="toast" id="toast" role="status" hidden><span></span><button class="btn" hidden></button></div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<dialog id="ask"><div class="dlg"><p id="askText"></p><div class="row"><button class="btn" id="askNo">Ні, залишити</button><button class="btn danger" id="askYes"></button></div></div></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+(function(){
+const APP="pasazhyry-ua-it", KEY=APP+":v2", POS=APP+":pos", PREV=APP+":before-restore", LATER=APP+":install-later", ACCESS=APP+":access";
+/* перший тиждень: понеділок 04.01.2027, тобто четвер 7 і неділя 10 січня */
+const FIRST_YEAR=2027, LAST_YEAR=2100, FIRST_MONDAY="2027-01-04";
+/* ключ блокнота приходить у посиланні після # (на сервер хостингу ця частина не йде), лежить окремо від записів,
+   не потрапляє в резервну копію й ніколи не пишеться в консоль */
+const SYNC_META=APP+":sync";
+const keyFrom=text=>(/#k=([\w-]{40,100})(?![\w-])/.exec(text)||[])[1]||"";
+let offset=0; /* на скільки годинник телефона відстає від сервера */
+const DAYS=["неділя","понеділок","вівторок","середа","четвер","п’ятниця","субота"];
+const MONTHS=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+const MONTHS_N=["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
+const SIDE={ua:"З України",it:"З Італії"};
+/* Довідник назв для підказок (міста й містечка), не перелік зупинок маршруту. Перша назва в кожному списку — кінцевий пункт маршруту. «=» це інша назва для пошуку. */
+const DICT={ua:"Кам’янець-Подільський|Київ|Харків|Одеса|Дніпро=Дніпропетровськ|Запоріжжя|Львів|Кривий Ріг|Миколаїв|Вінниця|Херсон|Полтава|Чернігів|Черкаси|Хмельницький|Житомир|Суми|Рівне|Івано-Франківськ|Тернопіль|Луцьк|Ужгород|Чернівці|Кропивницький=Кіровоград|Донецьк|Луганськ|Сімферополь|Севастополь|Біла Церква|Бориспіль|Бровари|Буча|Ірпінь|Вишневе|Боярка|Васильків|Обухів|Фастів|Переяслав=Переяслав-Хмельницький|Вишгород|Яготин|Березань|Сквира|Тараща|Богуслав|Миронівка|Славутич|Жмеринка|Могилів-Подільський|Хмільник|Козятин|Гайсин|Тульчин|Ладижин|Бар|Немирів|Калинівка|Шаргород|Бершадь|Ямпіль|Іллінці|Погребище|Липовець|Гнівань|Крижопіль|Томашпіль|Чернівці (Вінницька)|Шепетівка|Старокостянтинів|Нетішин|Славута|Полонне|Красилів|Волочиськ|Ізяслав|Дунаївці|Городок|Деражня|Летичів|Ярмолинці|Чемерівці|Стара Ушиця|Нова Ушиця|Віньківці|Гусятин|Скала-Подільська|Чортків|Кременець|Бережани|Борщів|Бучач|Заліщики|Збараж|Теребовля|Копичинці|Монастириська|Підгайці|Почаїв|Шумськ|Ланівці|Зборів|Дрогобич|Стрий|Шептицький=Червоноград|Самбір|Борислав|Трускавець|Новий Розділ|Золочів|Броди|Сокаль|Жовква|Яворів|Новояворівськ|Мостиська|Городок (Львівський)|Жидачів|Миколаїв (Львівський)|Буськ|Кам’янка-Бузька|Перемишляни|Рудки|Старий Самбір|Турка|Сколе|Моршин|Калуш|Коломия|Надвірна|Долина|Бурштин|Болехів|Яремче|Снятин|Городенка|Тисмениця|Тлумач|Рогатин|Косів|Яблунів|Новодністровськ|Хотин|Сторожинець|Кіцмань|Новоселиця|Вижниця|Заставна|Кельменці|Сокиряни|Глибока|Герца|Мукачево|Хуст|Берегове|Виноградів|Свалява|Чоп|Рахів|Тячів|Іршава|Перечин|Міжгір’я|Солотвино|Ковель|Володимир=Володимир-Волинський|Нововолинськ|Ківерці|Рожище|Камінь-Каширський|Любомль|Горохів|Вараш=Кузнецовськ|Дубно|Костопіль|Сарни|Здолбунів|Острог|Березне|Радивилів|Корець|Бердичів|Коростень|Звягель=Новоград-Волинський|Малин|Коростишів|Овруч|Радомишль|Чуднів|Баранівка|Умань|Сміла|Золотоноша|Канів|Корсунь-Шевченківський|Звенигородка|Шпола|Ватутіне|Тальне|Жашків|Кременчук|Горішні Плавні=Комсомольськ|Лубни|Миргород|Гадяч|Карлівка|Пирятин|Хорол|Ніжин|Прилуки|Бахмач|Новгород-Сіверський|Корюківка|Конотоп|Шостка|Охтирка|Ромни|Глухів|Лебедин|Олександрія|Світловодськ|Знам’янка|Долинська|Новоукраїнка|Гайворон|Кам’янське=Дніпродзержинськ|Нікополь|Павлоград|Самар=Новомосковськ|Марганець|Покров=Орджонікідзе|Жовті Води|Синельникове|Тернівка|Першотравенськ|П’ятихатки|Мелітополь|Бердянськ|Енергодар|Токмак|Пологи|Вільнянськ|Лозова|Ізюм|Куп’янськ|Чугуїв|Первомайський|Богодухів|Берестин=Красноград|Балаклія|Мерефа|Люботин|Ізмаїл|Білгород-Дністровський|Чорноморськ=Іллічівськ|Подільськ=Котовськ|Южне=Південне|Балта|Рені|Болград|Арциз|Кілія|Роздільна|Первомайськ|Вознесенськ|Південноукраїнськ|Очаків|Баштанка|Нова Одеса|Нова Каховка|Каховка|Генічеськ|Скадовськ|Маріуполь|Краматорськ|Слов’янськ|Покровськ|Бахмут|Костянтинівка|Сєвєродонецьк|Лисичанськ",
+it:"Неаполь=Napoli|Рим=Roma|Мілан=Milano|Турин=Torino|Палермо=Palermo|Генуя=Genova|Болонья=Bologna|Флоренція=Firenze|Барі=Bari|Катанія=Catania|Венеція=Venezia|Местре=Mestre|Верона=Verona|Мессіна=Messina|Падуя=Padova|Трієст=Trieste|Брешія=Brescia|Таранто=Taranto|Прато=Prato|Парма=Parma|Модена=Modena|Реджо-Калабрія=Reggio Calabria|Реджо-Емілія=Reggio Emilia|Перуджа=Perugia|Равенна=Ravenna|Ліворно=Livorno|Кальярі=Cagliari|Фоджа=Foggia|Ріміні=Rimini|Салерно=Salerno|Феррара=Ferrara|Сассарі=Sassari|Латина=Latina|Монца=Monza|Сіракуза=Siracusa|Пескара=Pescara|Бергамо=Bergamo|Форлі=Forli|Тренто=Trento|Віченца=Vicenza|Терні=Terni|Больцано=Bolzano|Новара=Novara|П’яченца=Piacenza|Анкона=Ancona|Андрія=Andria|Ареццо=Arezzo|Удіне=Udine|Чезена=Cesena|Лечче=Lecce|Пезаро=Pesaro|Барлетта=Barletta|Алессандрія=Alessandria|Ла-Спеція=La Spezia|Піза=Pisa|Катандзаро=Catanzaro|Пістоя=Pistoia|Лукка=Lucca|Бріндізі=Brindisi|Тревізо=Treviso|Комо=Como|Варезе=Varese|Бусто-Арсіціо=Busto Arsizio|Асті=Asti|Павія=Pavia|Кремона=Cremona|Мантуя=Mantova|Лоді=Lodi|Лекко=Lecco|Сондріо=Sondrio|Аоста=Aosta|Кунео=Cuneo|Імперія=Imperia|Савона=Savona|Сан-Ремо=Sanremo|Верчеллі=Vercelli|Б’єлла=Biella|Вербанія=Verbania|Ровіго=Rovigo|Беллуно=Belluno|Порденоне=Pordenone|Горіція=Gorizia|Сьєна=Siena|Гроссето=Grosseto|Масса=Massa|Каррара=Carrara|Емполі=Empoli|Казерта=Caserta|Беневенто=Benevento|Авелліно=Avellino|Джульяно-ін-Кампанія=Giugliano in Campania|Торре-дель-Греко=Torre del Greco|Поццуолі=Pozzuoli|Казорія=Casoria|Кастелламмаре-ді-Стабія=Castellammare di Stabia|Афрагола=Afragola|Ачерра=Acerra|Марано-ді-Наполі=Marano di Napoli|Портічі=Portici|Ерколано=Ercolano|Сан-Джорджо-а-Кремано=San Giorgio a Cremano|Помпеї=Pompei|Сорренто=Sorrento|Нола=Nola|Аверса=Aversa|Скафаті=Scafati|Ночера-Інферіоре=Nocera Inferiore|Кава-де-Тіррені=Cava de Tirreni|Баттіпалья=Battipaglia|Еболі=Eboli|Фрозіноне=Frosinone|Рієті=Rieti|Вітербо=Viterbo|Чивітавеккія=Civitavecchia|Апрілія=Aprilia|Анціо=Anzio|Тіволі=Tivoli|Веллетрі=Velletri|Фьюмічіно=Fiumicino|Гвідонія=Guidonia|Л’Аквіла=L’Aquila|К’єті=Chieti|Терамо=Teramo|Кампобассо=Campobasso|Ізернія=Isernia|Асколі-Пічено=Ascoli Piceno|Мачерата=Macerata|Фермо=Fermo|Фано=Fano|Єзі=Jesi|Фоліньйо=Foligno|Сан-Бенедетто-дель-Тронто=San Benedetto del Tronto|Фаенца=Faenza|Імола=Imola|Карпі=Carpi|Сассуоло=Sassuolo|Сесто-Сан-Джованні=Sesto San Giovanni|Чинізелло-Бальсамо=Cinisello Balsamo|Леньяно=Legnano|Галларате=Gallarate|Саронно=Saronno|Вігевано=Vigevano|Дезенцано-дель-Гарда=Desenzano del Garda|К’оджа=Chioggia|Єзоло=Jesolo|Потенца=Potenza|Матера=Matera|Козенца=Cosenza|Кротоне=Crotone|Вібо-Валентія=Vibo Valentia|Ламеція-Терме=Lamezia Terme|Корільяно-Россано=Corigliano-Rossano|Альтамура=Altamura|Мольфетта=Molfetta|Черіньйола=Cerignola|Манфредонія=Manfredonia|Бішельє=Bisceglie|Трані=Trani|Монополі=Monopoli|Сан-Северо=San Severo|Трапані=Trapani|Марсала=Marsala|Агрідженто=Agrigento|Кальтаніссетта=Caltanissetta|Енна=Enna|Рагуза=Ragusa|Джела=Gela|Ачиреале=Acireale|Вітторія=Vittoria|Ольбія=Olbia|Нуоро=Nuoro|Орістано=Oristano"};
+const END={ua:"Кам’янець-Подільський",it:"Неаполь"};
+/* Зупинки маршруту в порядку з України в Італію. Порожньо, доки власник не дав точний список, напр. ["Назва","Назва"]. */
+const STOPS=[];
+const SHORT={wa:"WA",vb:"Viber",tg:"TG",fb:"FB"};
+const MSG=[["wa","WhatsApp"],["vb","Viber"],["tg","Telegram"],["fb","Messenger"]];
+const NAME_MAX=240, LIM={last:242,first:242,middle:242,phone:40,from:80,city:80,note:500,tgNick:200,fbLink:300};
+
+const $=s=>document.querySelector(s);
+function el(tag,attrs,...kids){
+  const n=document.createElement(tag);
+  for(const k in attrs||{}){
+    const v=attrs[k];
+    if(v===undefined||v===null||v===false) continue;
+    if(k==="class") n.className=v;
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2),v);
+    else n.setAttribute(k,v===true?"":v);
+  }
+  for(const c of kids) if(c!==null&&c!==undefined&&c!==false) n.append(c);
+  return n;
+}
+const T=s=>el("span",{class:"t"},s);
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+
+/* ---------- дати ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
+const toDate=s=>new Date(s+"T00:00:00Z");
+const addDays=(s,n)=>{const d=toDate(s);d.setUTCDate(d.getUTCDate()+n);return iso(d);};
+const validDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(toDate(s))&&iso(toDate(s))===s&&s>="2000"&&s<"2200";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const longDate=s=>{const d=toDate(s);return DAYS[d.getUTCDay()]+", "+d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]+" "+d.getUTCFullYear();};
+
+/* ---------- модель ----------
+   Дані розкладено на окремі записи зі сталими id і часом зміни t, щоб два телефони можна було злити:
+     settings          дні виїзду
+     pages["<розворот>:ua|it"]  дата сторінки (null = за розкладом)
+     trips[id]         додаткові рейси, видалення лишає {del:true}
+     people[id]        пасажири, видалення лишає {del:true} без особистих даних
+   Тижневі розвороти не зберігаються: вони рахуються, і їхній id (понеділок тижня) однаковий на всіх пристроях.
+   Номер пасажира не зберігається: це місце серед чинних за (order, id). */
+const blank=()=>({app:APP,v:2,settings:{dayUa:4,dayIt:0,t:0},horizon:FIRST_YEAR,pages:{},trips:{},people:{}});
+const stamp=prev=>Math.max(Date.now()+offset,((prev&&prev.t)||0)+1);
+const weekDate=(sid,side,set)=>addDays(sid.slice(1),((side==="ua"?set.dayUa:set.dayIt)+6)%7);
+const sidOf=p=>p.page.slice(0,p.page.indexOf(":"));
+
+/* з записів складає впорядковані розвороти для показу */
+function view(st){
+  const ids=new Set();
+  for(let m=FIRST_MONDAY;m<=st.horizon+"-12-31";m=addDays(m,7)) ids.add("w"+m);
+  for(const id in st.trips) if(!st.trips[id].del) ids.add(id);
+  const lists={};
+  for(const id in st.people){
+    const p=st.people[id]; if(p.del) continue;
+    (lists[p.page]=lists[p.page]||[]).push(Object.assign({id},p));
+    ids.add(sidOf(p)); /* рейс із пасажирами не зникає, навіть якщо його прибрали на іншому телефоні */
+  }
+  return [...ids].map(id=>{
+    const weekly=id[0]==="w", s={id,weekly};
+    for(const k of ["ua","it"]){
+      const key=id+":"+k, rec=st.pages[key];
+      s[k]={date:(rec&&rec.date)||(weekly?weekDate(id,k,st.settings):(st.trips[id]&&st.trips[id][k])||today()),manual:!!(rec&&rec.manual),
+        list:(lists[key]||[]).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id))};
+    }
+    return s;
+  }).sort((a,b)=>a.ua.date.localeCompare(b.ua.date)||a.it.date.localeCompare(b.it.date)||a.id.localeCompare(b.id));
+}
+const ordered=()=>view(S);
+const spread=(st,id)=>view(st).find(s=>s.id===id);
+
+/* ---------- злиття по окремих записах ---------- */
+function newer(a,b){
+  if(!a) return b;
+  if(!b) return a;
+  if(a.t!==b.t) return a.t>b.t?a:b;
+  if(!!a.del!==!!b.del) return a.del?a:b;
+  return JSON.stringify(a)>=JSON.stringify(b)?a:b;
+}
+function mergeMap(a,b){
+  const out={};
+  for(const id of new Set([...Object.keys(a),...Object.keys(b)])) out[id]=newer(a[id],b[id]);
+  return out;
+}
+function merge(a,b){
+  const out={app:APP,v:2,settings:newer(a.settings,b.settings),horizon:Math.max(a.horizon,b.horizon),
+    pages:mergeMap(a.pages,b.pages),trips:mergeMap(a.trips,b.trips),people:mergeMap(a.people,b.people)};
+  const busy=new Set(Object.values(out.people).filter(p=>!p.del).map(p=>p.page));
+  for(const key in out.pages){
+    const w=out.pages[key];
+    if(w.date!==null||!busy.has(key)) continue;
+    /* сторінку з пасажирами зміна днів на іншому телефоні не пересуває */
+    const other=[a.pages[key],b.pages[key]].find(x=>x&&x.date!==null);
+    if(other) out.pages[key]={date:other.date,manual:other.manual,t:w.t};
+  }
+  return out;
+}
+/* «замінити все»: те, чого немає у файлі, позначається видаленим, щоб не повернулося з іншої вкладки чи телефона */
+function replaceWith(now,file){
+  const out=blank();
+  out.settings=Object.assign({},file.settings,{t:stamp(now.settings)});
+  out.horizon=file.horizon;
+  for(const map of ["people","trips","pages"])
+    for(const id of new Set([...Object.keys(now[map]),...Object.keys(file[map])])){
+      const f=file[map][id], t=stamp(now[map][id]);
+      out[map][id]=f?Object.assign({},f,{t}):map==="pages"?{date:null,manual:false,t}:{del:true,t};
+    }
+  return out;
+}
+
+/* ---------- перевірка даних (сховище і файл копії) ---------- */
+function normalize(o){
+  const bad=()=>{throw new Error("bad");};
+  const obj=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:bad();
+  const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b?x:bad();
+  const str=(x,max)=>typeof x==="string"&&x.length<=max?x:bad();
+  const num=x=>int(x,0,Number.MAX_SAFE_INTEGER);
+  const date=x=>validDate(x)?x:bad();
+  obj(o);
+  if(o.app!==APP||o.v!==2) bad();
+  const map=(src,idRe,fn)=>{
+    const out={}, list=Object.entries(obj(src));
+    if(list.length>50000) bad();
+    for(const [id,x] of list){if(!idRe.test(id)) bad(); out[id]=fn(obj(x),id);}
+    return out;
+  };
+  const SPREAD="(w\\d{4}-\\d\\d-\\d\\d|x[a-z0-9]{1,30})";
+  const set=obj(o.settings);
+  const st={app:APP,v:2,settings:{dayUa:int(set.dayUa,0,6),dayIt:int(set.dayIt,0,6),t:num(set.t)},horizon:int(o.horizon,FIRST_YEAR,LAST_YEAR),
+    pages:map(o.pages,new RegExp("^"+SPREAD+":(ua|it)$"),x=>({date:x.date===null?null:date(x.date),manual:x.manual===true,t:num(x.t)})),
+    trips:map(o.trips,/^x[a-z0-9]{1,30}$/,x=>x.del===true?{del:true,t:num(x.t)}:{ua:date(x.ua),it:date(x.it),del:false,t:num(x.t)}),
+    people:map(o.people,/^p[a-z0-9]{1,30}$/,x=>{
+      if(x.del===true) return {del:true,t:num(x.t)};
+      const m=obj(x.msg), r={page:str(x.page,45),order:num(x.order),t:num(x.t),del:false};
+      for(const k in LIM) r[k]=str(k==="from"&&x[k]===undefined?"":x[k],LIM[k]); /* старі копії без «Де сідає» */
+      r.msg={}; for(const [k] of MSG) r.msg[k]=m[k]===true;
+      r.struck=x.struck===true;
+      if(!new RegExp("^"+SPREAD+":(ua|it)$").test(r.page)||(!r.last.trim()&&!r.first.trim())) bad();
+      return r;
+    })};
+  const week=id=>id[0]!=="w"||(validDate(id.slice(1))&&toDate(id.slice(1)).getUTCDay()===1);
+  for(const key in st.pages) if(!week(key.slice(0,key.indexOf(":")))) bad();
+  for(const id in st.people){
+    const p=st.people[id]; if(!p.del&&!week(sidOf(p))) bad();
+  }
+  return st;
+}
+
+/* ---------- єдиний шар збереження: увесь запис на диск іде тільки через write ---------- */
+let S, locked=false, unsaved=false;
+function readRaw(){try{return localStorage.getItem(KEY);}catch(e){return null;}}
+function readStored(){const r=readRaw(); if(r===null) return null; try{return normalize(JSON.parse(r));}catch(e){return null;}}
+/* найсвіжіше: те, що на диску, злите з тим, що в пам’яті цієї вкладки */
+const EPOCH=APP+":epoch";
+const readEpoch=()=>{try{return localStorage.getItem(EPOCH)||"";}catch(e){return "";}};
+let epoch=readEpoch();
+const latest=()=>{
+  const d=readStored(), e=readEpoch();
+  if(e!==epoch){epoch=e; if(d) S=d;} /* в іншій вкладці почали зі спільного: старе з пам’яті не повертати */
+  return d?merge(d,S):merge(S,S);
+};
+function write(st){
+  S=st;
+  try{localStorage.setItem(KEY,JSON.stringify(S)); if(unsaved){unsaved=false;banner();} poke(); return true;}
+  catch(e){
+    unsaved=true;
+    banner("Не вдалося зберегти дані на пристрої (немає місця або сховище вимкнене). Не закривайте сторінку і збережіть резервну копію.",[["Зберегти копію",backup],["Спробувати ще раз",()=>{if(write(S)) toast("Збережено");}]]);
+    return false;
+  }
+}
+/* зміна накладається на найсвіжіші дані, щоб інша вкладка нічого не затерла */
+function commit(fn){
+  if(locked){toast("Спочатку відновіть копію або почніть новий блокнот");return false;}
+  const base=latest();
+  if(fn(base)===false){S=base;render();return false;}
+  write(base); render(); return true;
+}
+function banner(text,buttons){
+  const b=$("#banner"); b.textContent=""; b.hidden=!text;
+  if(!text) return;
+  b.append(el("div",null,text),...(buttons||[]).map(([t,f])=>el("button",{class:"btn",onclick:f},t)));
+}
+function download(name,text){
+  const url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  const a=el("a",{href:url,download:name}); document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function backup(){download("borshuliak-bus-пасажири-"+today()+".json",JSON.stringify(S,null,1));toast("Копію збережено у завантаженнях");}
+
+/* ---------- обмін із спільною базою ----------
+   Черга не зберігається окремо: передати треба все, що відрізняється від останньої відомої версії на сервері.
+   Порядок задає сервер: він приймає зміну, лише якщо запис відтоді не міняли. Інакше зливаємо й надсилаємо знову. */
+const roleOf=k=>{try{return JSON.parse(atob(k.split(".")[1])).role;}catch(e){return "";}};
+const cloudOn=!!(CLOUD.url&&CLOUD.key)&&!/^sb_secret_/.test(CLOUD.key)&&roleOf(CLOUD.key)!=="service_role";
+const KINDS={trip:"trips",page:"pages",person:"people",settings:null};
+let memKey="", running=false, again=false, timer, syncState="", deadKey="";
+function accessKey(){try{return localStorage.getItem(ACCESS)||memKey;}catch(e){return memKey;}}
+function forgetMeta(){try{localStorage.removeItem(SYNC_META);}catch(e){}}
+const digest=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}return (a>>>0).toString(36)+(b>>>0).toString(36);};
+function readMeta(key){
+  const k=digest(key);
+  try{const m=JSON.parse(localStorage.getItem(SYNC_META));if(m&&m.k===k&&m.base) return m;}catch(e){}
+  return {k,since:0,offset:0,base:{}};
+}
+/* порівняння записів не залежить від порядку полів: база повертає їх у своєму */
+const canon=v=>v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join()+"}":JSON.stringify(v);
+const getRec=(st,kind,id)=>kind==="settings"?st.settings:st[KINDS[kind]][id];
+function records(st){
+  const out=[];
+  for(const kind of ["trip","page","person"]) for(const id in st[KINDS[kind]]) out.push([kind,id,st[KINDS[kind]][id]]);
+  if(st.settings.t>0) out.push(["settings","s",st.settings]);
+  return out;
+}
+const pending=(st,m)=>records(st).filter(([kind,id,v])=>{const b=m.base[kind+":"+id];return !b||b.j!==canon(v);});
+/* чужий запис перевіряється так само, як файл копії */
+function validRec(kind,id,value){
+  try{
+    const probe=blank();
+    if(kind==="settings"){if(id!=="s") return null; probe.settings=value;}
+    else probe[KINDS[kind]]={[id]:value};
+    return getRec(normalize(probe),kind,id)||null;
+  }catch(e){return null;}
+}
+const STATE_TEXT={sent:"Передано",sending:"Передається…",offline:"Немає інтернету, передасться пізніше",badkey:"Посилання не діє",
+  error:"База не відповідає, передасться пізніше"}; /* без ключа напису про обмін немає взагалі */
+function setSync(state){
+  syncState=state;
+  const n=$("#sync"), text=STATE_TEXT[state]||"";
+  n.hidden=!cloudOn||!text; if(n.textContent!==text) n.textContent=text;
+  n.classList.toggle("bad",state==="badkey");
+  $("#localNote").textContent=cloudOn&&accessKey()&&state!=="badkey"?"Записи передаються на телефони, підключені вашим посиланням.":"Записи поки лише на цьому пристрої. На другий телефон самі не переходять.";
+}
+function poke(){
+  if(!cloudOn||!accessKey()) return;
+  if(syncState==="sent") setSync("sending");
+  clearTimeout(timer); timer=setTimeout(sync,600);
+}
+async function rpc(key,since,rows){
+  let res;
+  try{
+    res=await fetch(CLOUD.url+"/rest/v1/rpc/pas_sync",{method:"POST",cache:"no-store",referrerPolicy:"no-referrer",
+      signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined,
+      headers:{apikey:CLOUD.key,"Content-Type":"application/json"},body:JSON.stringify({p_key:key,p_since:since,p_rows:rows})});
+  }catch(e){throw {state:"offline"};}
+  let data=null; try{data=await res.json();}catch(e){}
+  if(!res.ok) throw {state:data&&data.message==="bad_key"?"badkey":"error"};
+  if(!data||!Array.isArray(data.rows)||!Array.isArray(data.accepted)||!Array.isArray(data.conflicts)) throw {state:"error"};
+  return data;
+}
+/* накладає відповідь бази на найсвіжіші дані; false, якщо не вдалося зберегти */
+function applyRemote(key,res,sent){
+  const st=latest(), before=canon(st), m=readMeta(key);
+  if(Number.isSafeInteger(res.now)) offset=m.offset=res.now-Date.now();
+  for(const a of res.accepted){const k=a.kind+":"+a.id; if(sent.has(k)) m.base[k]={seq:a.seq,j:sent.get(k)};}
+  const order=["trip","person","settings","page"]; /* сторінки після пасажирів */
+  const incoming=[...res.rows.map(r=>[r,false]),...res.conflicts.map(r=>[r,true])]
+    .filter(([r])=>r&&Object.prototype.hasOwnProperty.call(KINDS,r.kind)).sort((a,b)=>order.indexOf(a[0].kind)-order.indexOf(b[0].kind));
+  for(const [r,conflict] of incoming){
+    const v=validRec(r.kind,r.id,r.value); if(!v) continue;
+    const k=r.kind+":"+r.id, b=m.base[k];
+    if(!conflict&&b&&b.seq>=r.seq) continue;
+    const local=getRec(st,r.kind,r.id);
+    /* якщо цей телефон запис не міняв, бере серверний; якщо міняли обидва, новішу зміну */
+    const mine=local&&!(r.kind==="settings"&&local.t===0)&&(!b||canon(local)!==b.j);
+    let w=mine?newer(local,v):v;
+    if(r.kind==="page"&&w.date===null&&Object.values(st.people).some(p=>!p.del&&p.page===r.id)){
+      const other=[local,v].find(x=>x&&x.date);
+      if(other) w={date:other.date,manual:other.manual,t:w.t+1};
+    }
+    if(r.kind==="settings") st.settings=w; else st[KINDS[r.kind]][r.id]=w;
+    m.base[k]={seq:r.seq,j:canon(v)};
+  }
+  if(res.seq>m.since) m.since=res.seq;
+  if(canon(st)!==before){
+    const ok=write(st); render(); /* відкрита форма не перемальовується */
+    if(!ok) return false;
+  }
+  try{localStorage.setItem(SYNC_META,JSON.stringify(m));}catch(e){return false;}
+  return true;
+}
+async function sync(){
+  if(!cloudOn||locked) return setSync("");
+  const key=accessKey();
+  if(!key) return setSync("nokey");
+  if(key===deadKey) return setSync("badkey");
+  if(!navigator.onLine) return setSync("offline");
+  if(running){again=true;return;}
+  running=true;
+  try{
+    for(let round=0;round<200;round++){
+      const m=readMeta(key), queue=pending(latest(),m).slice(0,100);
+      if(queue.length) setSync("sending");
+      const sent=new Map(queue.map(([kind,id,v])=>[kind+":"+id,canon(v)]));
+      const res=await rpc(key,m.since,queue.map(([kind,id,value])=>({kind,id,value,base:(m.base[kind+":"+id]||{}).seq||0})));
+      if(key!==accessKey()||locked){again=true;break;}
+      if(!applyRemote(key,res,sent)) throw {state:"error"};
+      if(!res.more&&!pending(latest(),readMeta(key)).length) break;
+    }
+    setSync(pending(latest(),readMeta(key)).length?"sending":"sent");
+  }catch(e){
+    if(e&&e.state==="badkey") deadKey=key;
+    setSync((e&&e.state)||"error");
+  }finally{
+    running=false;
+    if(again){again=false;clearTimeout(timer);timer=setTimeout(sync,300);}
+  }
+}
+function connect(key){
+  memKey=key; deadKey="";
+  try{localStorage.setItem(ACCESS,key);}catch(e){}
+  setSync("sending"); sync();
+}
+function resetLocal(){
+  memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){}
+  forgetMeta();
+  epoch=uid("e"); try{localStorage.setItem(EPOCH,epoch);}catch(e){}
+  write(blank()); cur={id:ordered()[0].id,side:cur.side}; render();
+}
+/* пробні чи старі записи не потрапляють у спільний блокнот без явної згоди */
+async function useKey(key){
+  const now=accessKey();
+  if(now===key){deadKey=""; return sync();}
+  if(locked) return toast("Спочатку відновіть копію або почніть новий блокнот");
+  if(dlg.open&&dirty()) return toast("Спершу збережіть або закрийте запис, а тоді вставте посилання");
+  const n=total(latest());
+  if(!n){if(!now) resetLocal(); return connect(key);}
+  const err=el("p",{class:"err",role:"alert"});
+  const fresh=el("button",{type:"button",class:"btn",onclick:async()=>{
+    fresh.disabled=true; err.textContent="Перевіряємо посилання…";
+    const stop=text=>{err.textContent=text;fresh.disabled=false;};
+    try{await rpc(key,0,[]);} /* спершу переконатися, що посилання діє */
+    catch(e){return stop(e.state==="badkey"?"Посилання не діє. Нічого не змінено.":"Немає зв’язку з базою. Нічого не змінено, спробуйте пізніше.");}
+    try{localStorage.setItem(APP+":before-connect",JSON.stringify(latest()));}
+    catch(e){return stop("Не вдалося зберегти копію. Нічого не змінено.");}
+    backup(); resetLocal(); dlg.close(); connect(key);
+  }},"Почати зі спільного");
+  open(el("h3",null,"Спільний блокнот"),
+    el("p",null,"На цьому телефоні є "+countText(n)+". Додати їх до спільного блокнота?"),
+    el("div",{class:"row"},el("button",{type:"button",class:"btn primary",onclick:()=>{dlg.close();connect(key);}},"Додати"),fresh),
+    el("p",null,"«Почати зі спільного»: записи з цього телефона не передаються. Спершу вони збережуться копією у файл."),
+    err,
+    el("button",{type:"button",class:"cancel",onclick:tryClose},"Не підключати"));
+}
+const countText=n=>n+" "+(n%10===1&&n%100!==11?"запис":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"записи":"записів");
+/* ключ одразу прибирається з адресного рядка */
+function takeKey(){
+  const key=keyFrom(location.hash); if(!key) return;
+  history.replaceState(null,"",location.pathname+location.search);
+  if(cloudOn) useKey(key);
+}
+const appLink=()=>location.origin+location.pathname+(accessKey()?"#k="+accessKey():"");
+function copyButton(label){
+  const b=el("button",{type:"button",class:"btn primary wide",onclick:async()=>{
+    try{await navigator.clipboard.writeText(appLink());b.textContent="Скопійовано";}catch(e){b.textContent="Не вдалося скопіювати";}
+  }},label);
+  return b;
+}
+function openPaste(){
+  const input=el("input",{type:"password",autocomplete:"off",autocapitalize:"none",spellcheck:"false"});
+  const err=el("p",{class:"err",role:"alert"});
+  open(el("form",{onsubmit:e=>{
+      e.preventDefault();
+      const text=input.value.trim(), key=keyFrom(text)||(/^[\w-]{40,100}$/.test(text)?text:"");
+      if(!key){err.textContent="У цьому тексті немає ключа. Скопіюйте посилання повністю.";return;}
+      dlg.close(); useKey(key);
+    }},
+    el("h3",null,"Вставити посилання"),
+    el("p",null,"Вставте особисте посилання на блокнот. Записи з цього телефона не зникнуть, а додадуться до спільних."),
+    el("label",{class:"f"},"Посилання",input),err,
+    el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",type:"submit"},"Підключити"))));
+  input.focus();
+}
+async function disconnect(){
+  if(!await ask("Відключити цей телефон від спільного блокнота? Записи на ньому лишаться, але передаватися перестануть.","Так, відключити")) return;
+  memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){} forgetMeta(); dlg.close(); setSync("nokey");
+}
+
+/* ---------- телефон і посилання ---------- */
+function phoneInfo(raw){
+  const text=raw.trim();
+  if(!text) return null;
+  const odd=/[^\d+\s().\-]/.test(text)||text.lastIndexOf("+")>0;
+  let d=text.replace(/\D/g,"");
+  let plus=text.startsWith("+");
+  if(!plus&&d.startsWith("00")){d=d.slice(2);plus=true;}
+  let cc="", nat="";
+  if(!odd){
+    if(d.startsWith("380")&&(plus||d.length===12)){cc="UA";nat=d.slice(3);}
+    else if(!plus&&d.length===10&&d[0]==="0"){cc="UA";nat=d.slice(1);}
+    else if(d.startsWith("39")&&(plus||(d.length>=11&&d[2]==="3"))){cc="IT";nat=d.slice(2);}
+    else if(!plus&&d[0]==="3"&&(d.length===9||d.length===10)){cc="IT";nat=d;}
+  }
+  const okLen=cc==="UA"?nat.length===9:cc==="IT"&&nat.length>=(nat[0]==="3"?9:6)&&nat.length<=11;
+  let shown=text, intl="";
+  if(okLen){
+    if(cc==="UA"){intl="+380"+nat;shown="+380 "+nat.slice(0,2)+" "+nat.slice(2,5)+" "+nat.slice(5,7)+" "+nat.slice(7);}
+    else{intl="+39"+nat;shown="+39 "+(nat[0]==="3"?nat.slice(0,3)+" "+nat.slice(3,6)+" "+nat.slice(6):nat);}
+  }else if(!odd&&plus&&d.length>=8&&d.length<=15) intl="+"+d;
+  const tel=intl||(d.length>=5?(plus?"+":"")+d:"");
+  let warn="";
+  if(odd) warn="У номері є зайві символи";
+  else if(cc&&!okLen) warn="Перевірте кількість цифр";
+  else if(!cc) warn="Не схоже на номер України чи Італії";
+  return {cc,shown,intl,tel,warn};
+}
+function tgUrl(v){
+  const m=v.trim().replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i,"").replace(/^@/,"").replace(/\/$/,"");
+  return /^[A-Za-z0-9_]{4,32}$/.test(m)?"https://t.me/"+m:"";
+}
+function fbUrl(v){
+  let s=v.trim().replace(/^@/,"");
+  if(!s) return "";
+  if(/^((www|m)\.)?(facebook\.com|fb\.com|m\.me|messenger\.com)\//i.test(s)) s="https://"+s;
+  if(!s.includes("/")&&!s.includes(":")) return /^[A-Za-z0-9.]{3,80}$/.test(s)?"https://m.me/"+s:"";
+  try{
+    const u=new URL(s);
+    if(u.protocol!=="https:"&&u.protocol!=="http:") return "";
+    const h=u.hostname.replace(/^(www|m)\./,"");
+    if(!["facebook.com","fb.com","m.me","messenger.com"].includes(h)||u.username||u.password) return "";
+    u.protocol="https:";
+    const pid=u.pathname==="/profile.php"&&u.searchParams.get("id");
+    if(pid&&/^\d+$/.test(pid)) return "https://m.me/"+pid;
+    const name=/^\/([A-Za-z0-9.]{3,80})\/?$/.exec(u.pathname);
+    if(h==="facebook.com"&&name&&!name[1].endsWith(".php")) return "https://m.me/"+name[1];
+    return u.href;
+  }catch(e){return "";}
+}
+
+/* ---------- міста ---------- */
+const norm=t=>t.toLocaleLowerCase("uk").replace(/[’'ʼ‘`]/g,"").replace(/[-–—\s]+/g," ").trim();
+const PLACES={};
+for(const k in DICT) PLACES[k]=DICT[k].split("|").map(x=>x.split("="));
+const BY_NAME=new Map();
+for(const k in PLACES) for(const names of PLACES[k]) for(const n of names) BY_NAME.set(norm(n),{k,names});
+/* за початком будь-якого слова; пробіли, дефіси й апострофи не важать */
+const starts=(name,q)=>{const f=norm(name);return (" "+f).includes(" "+q)||f.replace(/ /g,"").startsWith(q.replace(/ /g,""));};
+/* порядок: кінцевий пункт, уже вписані, решта своєї країни, далі інша країна */
+function suggest(text,primary,used){
+  const q=norm(text); if(!q) return [];
+  const other=primary==="ua"?"it":"ua", out=new Map();
+  const add=(name,names)=>{const key=norm(name).replace(/ /g,"");if(!out.has(key)&&names.some(n=>starts(n,q))) out.set(key,name);};
+  const known=used.map(v=>{const d=BY_NAME.get(norm(v));return d?{k:d.k,name:d.names[0],names:d.names}:{k:primary,name:v,names:[v]};});
+  const list=(k,from,to)=>PLACES[k].slice(from,to).forEach(n=>add(n[0],n));
+  list(primary,0,1);
+  STOPS.forEach(n=>{const d=BY_NAME.get(norm(n));if(!d||d.k===primary) add(n,d?d.names:[n]);});
+  known.filter(x=>x.k===primary).forEach(x=>add(x.name,x.names));
+  list(primary,1);
+  known.filter(x=>x.k===other).forEach(x=>add(x.name,x.names));
+  list(other,0);
+  return [...out.values()].slice(0,8);
+}
+/* порожнє поле: кінцевий пункт, зупинки цієї країни за напрямком, далі вже вписані тут місця, найчастіші першими */
+function quickPlaces(country,side,field){
+  const out=new Map(), count=new Map();
+  const add=v=>{const d=BY_NAME.get(norm(v)), name=d?d.names[0]:v, key=norm(name).replace(/ /g,"");if(!out.has(key)) out.set(key,name);};
+  add(END[country]);
+  (side==="ua"?STOPS:STOPS.slice().reverse()).forEach(n=>{const d=BY_NAME.get(norm(n));if(!d||d.k===country) add(n);});
+  for(const p of Object.values(S.people)){
+    if(p.del||!p[field].trim()||!p.page.endsWith(":"+side)) continue;
+    const v=p[field].trim(), key=norm(v), c=count.get(key)||[v,0]; c[1]++; count.set(key,c);
+  }
+  [...count.values()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"uk")).forEach(([v])=>add(v));
+  return [...out.values()].slice(0,8);
+}
+/* поле з власним списком підказок; свій текст завжди дозволено */
+let closeOpenList=null; /* відкритим буває лише один список */
+function cityField(input,label,primary,used,next,quick){
+  const id="f-"+input.name, box=el("ul",{class:"sugg",role:"listbox",id:id+"-list",hidden:true});
+  input.id=id; input.classList.add("city-in");
+  for(const [k,v] of [["role","combobox"],["aria-autocomplete","list"],["aria-controls",box.id],["aria-expanded","false"],["enterkeyhint","next"]]) input.setAttribute(k,v);
+  let items=[], at=-1;
+  let later;
+  const close=()=>{clearTimeout(later);box.hidden=true;items=[];at=-1;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");if(!dlg.querySelector(".sugg:not([hidden])")) dlg.classList.remove("sugg-open");};
+  const choose=v=>{input.value=v;close();next(input);};
+  const mark=i=>{
+    at=(i+items.length)%items.length;
+    [...box.children].forEach((li,n)=>li.setAttribute("aria-selected",String(n===at)));
+    input.setAttribute("aria-activedescendant",id+"-"+at); box.children[at].scrollIntoView({block:"nearest"});
+  };
+  const show=()=>{
+    const list=input.value.trim()?suggest(input.value,primary,used):quick;
+    if(!list.length||(list.length===1&&list[0]===input.value)) return close();
+    if(closeOpenList&&closeOpenList!==close) closeOpenList();
+    closeOpenList=close;
+    items=list; at=-1; box.textContent="";
+    box.append(...list.map((v,i)=>el("li",{role:"option",id:id+"-"+i,"aria-selected":"false",onmousedown:e=>e.preventDefault(),onclick:()=>choose(v)},v)));
+    box.hidden=false; input.setAttribute("aria-expanded","true"); dlg.classList.add("sugg-open");
+    wrap.scrollIntoView({block:"start"});
+  };
+  input.addEventListener("input",show);
+  /* список ховається трохи згодом: інакше вікно зсувається раніше, ніж спрацює натискання на кнопку */
+  input.addEventListener("blur",()=>{later=setTimeout(close,400);});
+  input.addEventListener("focus",()=>{clearTimeout(later);if(!input.value.trim()) show();});
+  input.addEventListener("keydown",e=>{
+    if(box.hidden){if(e.key==="ArrowDown"){e.preventDefault();show();} return;}
+    if(e.key==="ArrowDown"){e.preventDefault();mark(at+1);}
+    else if(e.key==="ArrowUp"){e.preventDefault();mark(at<0?-1:at-1);}
+    else if(e.key==="Enter"){e.preventDefault();if(at>=0) choose(items[at]); else {close();next(input);}}
+    else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}
+  });
+  const wrap=el("div",{class:"f"},el("label",{for:id},label),input,box);
+  return [wrap,box];
+}
+/* коли відкрита екранна клавіатура, вікно тримається у видимій частині екрана */
+function fitDialog(){
+  const v=window.visualViewport; if(!v) return;
+  const kb=dlg.open&&v.height<innerHeight-100;
+  dlg.style.marginTop=kb?(v.offsetTop+8)+"px":"";
+  dlg.style.maxHeight=kb?(v.height-16)+"px":"";
+  const a=document.activeElement;
+  if(kb&&a&&a.classList.contains("city-in")) a.parentNode.scrollIntoView({block:"start"});
+}
+
+/* ---------- відображення ---------- */
+let cur={id:"w"+FIRST_MONDAY,side:"ua"};
+const wide=()=>matchMedia("(min-width:880px)").matches;
+const active=list=>list.filter(p=>!p.struck).length;
+const fullName=p=>[p.last,p.first,p.middle].filter(Boolean).join(" ");
+
+function row(p,num,side){
+  const edit=()=>openForm(side,p.id);
+  const li=el("li",{class:"p"+(p.struck?" struck":""),"data-pid":p.id});
+  if(p.note) li.append(el("button",{class:"note",onclick:edit},T(p.note)));
+  li.append(el("button",{class:"main"+(p.from?" routed":""),onclick:edit,title:"Змінити запис"},
+    el("span",{class:"num"},T(p.struck?"—":num+".")),
+    el("span",{class:"t who"},fullName(p)),
+    el("span",{class:"t city"},...(p.from?[el("span",{class:"from"},p.from+" →")," ",el("span",{class:"to"},p.city||"?")]:[p.city]))));
+  const c=el("div",{class:"contacts"});
+  const info=phoneInfo(p.phone);
+  if(info){
+    c.append(info.tel&&!p.struck?el("a",{class:"phone",href:"tel:"+info.tel},T(info.shown)):el("span",{class:"phone"},T(info.shown)));
+    if(info.cc) c.append(el("span",{class:"badge",title:info.cc==="UA"?"Україна":"Італія"},T(info.cc)));
+    if(info.warn&&!p.struck) c.append(el("span",{class:"badge warn",title:info.warn},T("перевірте")));
+  }
+  for(const [k,label] of MSG){
+    if(!p.msg[k]) continue;
+    let href="";
+    if(k==="wa"&&info&&info.intl) href="https://wa.me/"+info.intl.slice(1);
+    if(k==="vb"&&info&&info.intl) href="viber://chat?number="+encodeURIComponent(info.intl);
+    if(k==="tg") href=tgUrl(p.tgNick);
+    if(k==="fb") href=fbUrl(p.fbLink);
+    const text=el("span",{class:"t"},el("span",{class:"full"},label),el("span",{class:"short"},SHORT[k]));
+    c.append(href&&!p.struck?el("a",{class:"chip",href,title:label,"aria-label":label,target:k==="vb"?null:"_blank",rel:"noopener noreferrer"},text):el("span",{class:"chip",title:label},text));
+  }
+  if(p.struck) c.append(el("span",{class:"acts"},
+    el("button",{class:"act back",onclick:()=>setStruck(side,p.id,false)},T("Повернути")),
+    el("button",{class:"act",onclick:()=>removeP(side,p.id)},T("Прибрати"))));
+  else c.append(el("span",{class:"acts"},el("button",{class:"act","aria-label":"Викреслити",title:"Викреслити",onclick:()=>setStruck(side,p.id,true)},
+    el("span",{class:"t full"},"Викреслити"),el("span",{class:"t short","aria-hidden":"true"},"✕"))));
+  li.append(c);
+  return li;
+}
+function render(){
+  const all=ordered();
+  if(!all.some(x=>x.id===cur.id)) cur.id=all[0].id;
+  const s=all.find(x=>x.id===cur.id);
+  $("#book").dataset.side=cur.side;
+  for(const side of ["ua","it"]){
+    const page=s[side], box=$(".page."+side);
+    let num=0;
+    const ol=el("ol");
+    for(const p of page.list) ol.append(row(p,p.struck?0:++num,side));
+    box.textContent="";
+    box.append(
+      el("div",{class:"flag","aria-hidden":"true"},el("i"),el("i"),side==="it"?el("i"):null),
+      el("header",{class:"head"},
+        el("h2",null,SIDE[side]),
+        el("div",{class:"route"},side==="ua"?END.ua+" – "+END.it:END.it+" – "+END.ua),
+        el("button",{class:"date",onclick:()=>openDate(side)},longDate(page.date),el("small",null,"натисніть, щоб змінити дату")),
+        el("div",{class:"count"},"Пасажирів: "+num)),
+      el("div",{class:"sheet"},page.list.length?ol:el("p",{class:"empty"},T("Ще нікого не вписано."))),
+      el("button",{class:"btn add",onclick:()=>openForm(side)},"+ Вписати пасажира "+(side==="ua"?"з України":"з Італії")));
+    const tab=$(side==="ua"?"#tabUa":"#tabIt");
+    tab.textContent=SIDE[side]+" · "+num;
+    tab.setAttribute("aria-selected",String(cur.side===side));
+  }
+  const i=all.indexOf(s);
+  $("#pos").textContent="Розворот "+(i+1)+" із "+all.length;
+  $("#bDrop").hidden=!(!s.weekly&&!s.ua.list.length&&!s.it.list.length);
+  $("#prev").disabled=i===0&&(wide()||cur.side==="ua");
+  try{sessionStorage.setItem(POS,JSON.stringify(cur));}catch(e){}
+}
+function flip(dir){
+  const b=$("#book"); b.classList.remove("fwd","bwd"); void b.offsetWidth; b.classList.add(dir>0?"fwd":"bwd");
+}
+$("#book").addEventListener("animationend",()=>$("#book").classList.remove("fwd","bwd"));
+/* догорнули до останнього розвороту — дописуємо наступний рік */
+function growIfLast(){
+  const all=ordered();
+  if(all[all.length-1].id===cur.id&&S.horizon<LAST_YEAR&&!locked) commit(st=>{st.horizon=Math.min(st.horizon+1,LAST_YEAR);});
+}
+function go(id,side,dir){
+  const all=ordered(), from=all.findIndex(s=>s.id===cur.id), to=all.findIndex(s=>s.id===id);
+  dir=dir||(to>from?1:to<from?-1:side==="it"?1:-1);
+  cur={id,side}; render(); growIfLast(); flip(dir); window.scrollTo(0,0);
+}
+function step(dir){
+  if(!wide()){
+    if(dir>0&&cur.side==="ua") return go(cur.id,"it",1);
+    if(dir<0&&cur.side==="it") return go(cur.id,"ua",-1);
+  }
+  if(dir>0) growIfLast();
+  const all=ordered(), i=all.findIndex(s=>s.id===cur.id)+dir;
+  if(i<0||i>=all.length) return;
+  go(all[i].id,wide()?cur.side:(dir>0?"ua":"it"),dir);
+}
+/* найближча дата не раніше заданої серед усіх сторінок */
+function nearest(date){
+  let best=null;
+  for(const s of ordered()) for(const k of ["ua","it"])
+    if(s[k].date>=date&&(!best||s[k].date<best.d)) best={d:s[k].date,id:s.id,side:k};
+  return best;
+}
+const reach=y=>{if(y>S.horizon&&y<=LAST_YEAR) commit(st=>{st.horizon=Math.max(st.horizon,y);});};
+function goNearest(){
+  const t=today();
+  reach(+t.slice(0,4)+1);
+  const n=nearest(t);
+  if(n) go(n.id,n.side); else toast("Наступних рейсів не знайдено");
+}
+
+/* ---------- вікна ---------- */
+const dlg=$("#dlg"), body=$("#dlgBody");
+let dirty=()=>false;
+function open(...nodes){
+  dirty=()=>false;
+  body.textContent=""; body.append(...nodes);
+  if(!dlg.open) dlg.showModal();
+  dlg.scrollTop=0;
+}
+async function tryClose(){
+  if(dirty()&&!await ask("Закрити без збереження? Введене зникне.","Так, закрити")) return;
+  dlg.close();
+}
+if(window.visualViewport) visualViewport.addEventListener("resize",fitDialog);
+dlg.addEventListener("close",()=>{dlg.classList.remove("sugg-open");dlg.style.marginTop=dlg.style.maxHeight="";});
+dlg.addEventListener("cancel",e=>{e.preventDefault();tryClose();});
+const closeBtn=(t)=>el("button",{type:"button",class:"btn",onclick:tryClose},t||"Закрити");
+
+function ask(text,yes){
+  const a=$("#ask");
+  $("#askText").textContent=text; $("#askYes").textContent=yes;
+  a.returnValue=""; a.showModal(); $("#askNo").focus();
+  return new Promise(res=>{a.addEventListener("close",()=>res(a.returnValue==="yes"),{once:true});});
+}
+$("#askYes").onclick=()=>$("#ask").close("yes");
+$("#askNo").onclick=()=>$("#ask").close("no");
+
+let toastTimer;
+function toast(text,action,fn){
+  const t=$("#toast"), b=t.querySelector("button");
+  t.querySelector("span").textContent=text;
+  b.hidden=!action; b.textContent=action||"";
+  b.onclick=()=>{t.hidden=true;fn&&fn();};
+  t.hidden=false; clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.hidden=true,action?10000:4000);
+}
+
+function openForm(side,pid,done){
+  if(locked) return toast("Спочатку відновіть копію або почніть новий блокнот");
+  const sid=cur.id, page=spread(S,sid)[side], key=sid+":"+side;
+  const old=pid?page.list.find(p=>p.id===pid):null;
+  const before=old?JSON.stringify(S.people[pid]):"";
+  const inp={};
+  const make=(k,attrs,tag)=>{
+    inp[k]=el(tag||"input",Object.assign({name:k,maxlength:LIM[k],autocomplete:"off",enterkeyhint:"next"},attrs));
+    inp[k].value=old&&k!=="name"?old[k]:"";
+    return inp[k];
+  };
+  const field=(k,label,attrs,tag)=>el("label",{class:"f"},label,make(k,attrs,tag));
+  const fieldName=field("name","Прізвище, ім’я, по батькові",{maxlength:NAME_MAX,autocapitalize:"words"});
+  const oldName=old?fullName(old):"";
+  inp.name.value=oldName;
+  const hint=el("span",{class:"hint","aria-live":"polite"});
+  const phone=field("phone","Телефон",{type:"tel",inputmode:"tel"});
+  phone.append(hint);
+  const onPhone=()=>{
+    const i=phoneInfo(inp.phone.value);
+    hint.className="hint"+(i&&i.warn?" warn":"");
+    hint.textContent=!i?"":i.warn?i.warn+". Зберегти можна.":(i.cc==="UA"?"Україна: ":"Італія: ")+i.shown;
+  };
+  /* Enter або «Далі»: наступне поле, з останнього зберегти */
+  let form;
+  const next=from=>{
+    const chain=["name","phone","from","city","note"].concat(extra.open?["tgNick","fbLink"]:[]);
+    const to=inp[chain[chain.indexOf(from.name)+1]];
+    if(to) to.focus(); else form.requestSubmit();
+  };
+  const used=[...new Set(Object.values(S.people).filter(p=>!p.del).flatMap(p=>[p.from,p.city]).map(v=>v.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"uk"));
+  const place=(k,label,primary)=>cityField(make(k,{autocapitalize:"sentences"}),label,primary,used,next,quickPlaces(primary,side,k));
+  const places=el("div",{class:"places"},...place("from","Де сідає",side),...place("city","Куди їде",side==="ua"?"it":"ua"));
+  const checks={};
+  const boxes=MSG.map(([k,label])=>{
+    checks[k]=el("input",{type:"checkbox"}); checks[k].checked=!!(old&&old.msg[k]);
+    return el("label",null,checks[k],el("span",null,label));
+  });
+  const note=field("note","Примітка",{rows:1},"textarea");
+  const grow=()=>{const n=inp.note;n.style.height="auto";n.style.height=(n.scrollHeight+2)+"px";};
+  const extra=el("details",null,el("summary",null,"Додатково"),
+    field("tgNick","Нікнейм Telegram",{placeholder:"@nickname",autocapitalize:"none"}),
+    field("fbLink","Посилання Messenger",{placeholder:"m.me/…",autocapitalize:"none"}));
+  extra.open=!!(old&&(old.tgNick||old.fbLink));
+  const err=el("p",{class:"err",role:"alert"});
+  const id=old?old.id:uid("p");
+  const collect=()=>{
+    const r={}, typed=inp.name.value.trim();
+    /* незмінене ПІБ старого запису лишається розкладеним так, як було */
+    const [last="",first="",...rest]=typed.split(/\s+/);
+    Object.assign(r,old&&typed===oldName?{last:old.last,first:old.first,middle:old.middle}:{last,first,middle:rest.join(" ")});
+    for(const k in LIM) if(!(k in r)) r[k]=inp[k].value.trim();
+    const o={}; for(const k in LIM) o[k]=r[k];
+    o.msg={}; for(const [k] of MSG) o.msg[k]=checks[k].checked;
+    return o;
+  };
+  let busy=false;
+  async function submit(e){
+    e.preventDefault();
+    if(busy) return;
+    const more=!!(e.submitter&&e.submitter.value==="more");
+    const rec=collect();
+    if(!rec.last&&!rec.first){err.textContent="Впишіть ім’я або прізвище.";inp.name.focus();return;}
+    busy=true;
+    const there=latest().people[id];
+    if(old&&JSON.stringify(there)!==before&&!await ask("Цей запис тим часом змінили на другому телефоні або в іншій вкладці. Зберегти вашу версію?","Так, зберегти")){busy=false;return;}
+    const ok=commit(st=>{
+      const s=spread(st,sid); if(!s) return false;
+      const prev=st.people[id], live=prev&&!prev.del?prev:null;
+      const order=live?live.order:Math.max(Date.now(),...s[side].list.map(p=>p.order+1));
+      st.people[id]=Object.assign({page:key,order,t:stamp(prev),del:false},rec,{struck:live?live.struck:false});
+      /* перший запис закріплює дату сторінки, щоб зміна днів її не пересунула */
+      const pg=st.pages[key];
+      if(!pg||pg.date===null) st.pages[key]={date:s[side].date,manual:false,t:pg?pg.t:1};
+    });
+    if(!ok){busy=false;err.textContent="Цю сторінку прибрали в іншій вкладці. Скопіюйте дані й відкрийте потрібний рейс.";return;}
+    if(more&&!unsaved) return openForm(side,null,"✓ Вписано: "+fullName(rec));
+    dlg.close(); flashRow(id);
+    if(!old&&!unsaved) toast("Вписано: "+fullName(rec));
+  }
+  form=el("form",{class:"person",onsubmit:submit,novalidate:true},
+    el("h3",null,old?"Змінити запис":"Новий пасажир"),
+    el("p",{class:"sub"},SIDE[side]+" · "+longDate(page.date)),
+    done?el("p",{class:"done",role:"status"},done):null,
+    fieldName,
+    phone,
+    places,
+    el("div",{class:"checks",role:"group","aria-label":"Месенджер"},...boxes),
+    note,
+    extra,
+    err,
+    el("div",{class:"row stick"},
+      el("button",{class:"btn primary",type:"submit"},"Зберегти"),
+      old?null:el("button",{class:"btn",type:"submit",value:"more"},"+ Ще один"),
+      el("button",{type:"button",class:"cancel",onclick:tryClose},"Скасувати")));
+  form.addEventListener("keydown",e=>{
+    if(e.key!=="Enter"||e.defaultPrevented||e.isComposing||e.shiftKey||!e.target.name||e.target.type==="checkbox") return;
+    e.preventDefault(); next(e.target);
+  });
+  inp.phone.addEventListener("input",onPhone);
+  inp.note.addEventListener("input",grow);
+  (extra.open?inp.fbLink:inp.note).setAttribute("enterkeyhint","done");
+  open(form); onPhone(); grow();
+  const start=JSON.stringify(collect());
+  dirty=()=>JSON.stringify(collect())!==start;
+  if(!old) inp.name.focus(); else dlg.focus();
+}
+function flashRow(pid){
+  const li=document.querySelector('li[data-pid="'+pid+'"]');
+  if(!li) return;
+  li.scrollIntoView({block:"center"}); li.classList.add("flash");
+  setTimeout(()=>li.classList.remove("flash"),2000);
+}
+function setStruck(side,pid,val){
+  commit(st=>{const p=st.people[pid]; if(!p||p.del) return false; st.people[pid]=Object.assign({},p,{struck:val,t:stamp(p)});});
+}
+function removeP(side,pid){
+  let gone;
+  const ok=commit(st=>{
+    const p=st.people[pid]; if(!p||p.del) return false;
+    gone=p; st.people[pid]={del:true,t:stamp(p)};
+  });
+  if(ok) toast("Прибрано: "+fullName(gone),"Скасувати",()=>commit(st=>{
+    st.people[pid]=Object.assign({},gone,{t:stamp(st.people[pid])});
+  }));
+}
+
+/* три списки: число, місяць, рік */
+function dateSelects(value,anyDay){
+  const d=toDate(value), y=d.getUTCFullYear();
+  const day=el("select",null), month=el("select",null), year=el("select",null);
+  if(anyDay) day.append(el("option",{value:""},"—"));
+  for(let i=1;i<=31;i++) day.append(el("option",{value:i},String(i)));
+  MONTHS_N.forEach((m,i)=>month.append(el("option",{value:i+1},anyDay?m:MONTHS[i])));
+  for(let i=Math.min(2026,y);i<=Math.min(LAST_YEAR,Math.max(S.horizon+4,y));i++) year.append(el("option",{value:i},String(i)));
+  day.value=anyDay?"":d.getUTCDate(); month.value=d.getUTCMonth()+1; year.value=y;
+  const get=()=>{
+    const max=new Date(Date.UTC(+year.value,+month.value,0)).getUTCDate();
+    return year.value+"-"+pad(month.value)+"-"+pad(Math.min(+(day.value||1),max));
+  };
+  const node=el("div",{class:"three"},el("label",{class:"f"},"Число",day),el("label",{class:"f"},"Місяць",month),el("label",{class:"f"},"Рік",year));
+  return {node,get,selects:[day,month,year]};
+}
+function openDate(side){
+  const sid=cur.id, start=spread(S,sid)[side].date, sel=dateSelects(start);
+  const view=el("p",{"aria-live":"polite"},longDate(start));
+  sel.selects.forEach(s=>s.addEventListener("change",()=>view.textContent=longDate(sel.get())));
+  open(el("h3",null,"Дата: "+SIDE[side]),sel.node,view,
+    el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",onclick:()=>{
+      const v=sel.get();
+      dlg.close();
+      const key=sid+":"+side;
+      if(v!==start&&commit(st=>{st.pages[key]={date:v,manual:true,t:stamp(st.pages[key])};})) toast("Дату змінено: "+longDate(v));
+    }},"Зберегти дату")));
+}
+function openJump(){
+  const sel=dateSelects(spread(S,cur.id)[cur.side].date,true);
+  open(el("h3",null,"Перейти до дати"),
+    el("button",{class:"btn wide",onclick:()=>{dlg.close();goNearest();}},"Найближчий рейс"),
+    el("p",null,"Або виберіть місяць чи дату:"),sel.node,
+    el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",onclick:()=>{
+      const v=sel.get(), y=+v.slice(0,4);
+      dlg.close();
+      reach(y);
+      const n=nearest(v);
+      if(n) go(n.id,n.side); else toast("Після цієї дати рейсів немає");
+    }},"Перейти")));
+}
+/* чи містить місто запит, зокрема за іншою (італійською чи старою) назвою */
+const inPlace=(v,q)=>!!v&&(norm(v).includes(q)||((BY_NAME.get(norm(v))||{}).names||[]).some(n=>starts(n,q)));
+function openSearch(){
+  const q=el("input",{type:"search",autocomplete:"off",placeholder:"Прізвище, телефон або місто"});
+  const out=el("div",{class:"results","aria-live":"polite"});
+  q.addEventListener("input",()=>{
+    out.textContent="";
+    const text=norm(q.value); if(text.length<2){out.append(el("p",null,"Введіть щонайменше 2 символи."));return;}
+    const digits=/^[\d+\s().\-]+$/.test(text)?text.replace(/\D/g,""):"";
+    let found=0;
+    for(const s of ordered()) for(const side of ["ua","it"]) for(const p of s[side].list){
+      const info=phoneInfo(p.phone);
+      const hit=norm(fullName(p)).includes(text)||inPlace(p.city,text)||inPlace(p.from,text)||
+        (digits.length>=3&&[p.phone,info?info.intl:""].some(v=>v.replace(/\D/g,"").includes(digits)));
+      if(!hit||++found>100) continue;
+      out.append(el("button",{class:"btn",onclick:()=>{dlg.close();go(s.id,side);flashRow(p.id);}},
+        el("b",null,fullName(p)),(p.struck?" (викреслений)":""),el("br"),
+        [longDate(s[side].date),SIDE[side],p.from?p.from+" → "+(p.city||"?"):p.city,info?info.shown:""].filter(Boolean).join(" · ")));
+    }
+    if(!found) out.append(el("p",null,"Нікого не знайдено."));
+    if(found>100) out.append(el("p",null,"Показано перші 100. Уточніть запит."));
+  });
+  open(el("h3",null,"Пошук по всьому блокноту"),el("label",{class:"f"},"Кого шукаємо",q),out,el("div",{class:"row"},closeBtn()));
+  q.focus();
+}
+function openSettings(){
+  const pick=(label,val)=>{
+    const s=el("select",null,...[1,2,3,4,5,6,0].map(i=>el("option",{value:i},DAYS[i])));
+    s.value=val; return [s,el("label",{class:"f"},label,s)];
+  };
+  const [a,an]=pick("Виїзд з України",S.settings.dayUa), [b,bn]=pick("Виїзд з Італії",S.settings.dayIt);
+  open(el("h3",null,"Дні виїзду"),an,bn,
+    el("p",null,"Зміняться лише порожні сторінки, де дату не міняли вручну."),
+    el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",onclick:()=>{
+      dlg.close();
+      if(commit(st=>{
+        st.settings={dayUa:+a.value,dayIt:+b.value,t:stamp(st.settings)};
+        const busy=new Set(Object.values(st.people).filter(p=>!p.del).map(p=>p.page));
+        for(const key in st.pages){
+          const pg=st.pages[key];
+          if(key[0]==="w"&&!pg.manual&&pg.date!==null&&!busy.has(key)) st.pages[key]={date:null,manual:false,t:stamp(pg)};
+        }
+      })) toast("Дні виїзду збережено");
+    }},"Зберегти")));
+}
+function openMenu(){
+  const item=(t,f)=>el("button",{class:"btn",onclick:f},t);
+  open(el("h3",null,"Меню"),el("div",{class:"menu"},
+    item("+ Додати рейс",()=>{dlg.close();addTrip();}),
+    item("Дні виїзду",openSettings),
+    item("Друк або PDF цього розвороту",()=>{dlg.close();window.print();}),
+    item("Зберегти резервну копію у файл",()=>{dlg.close();backup();}),
+    item("Відновити з файла",()=>{dlg.close();$("#file").click();}),
+    cloudOn&&accessKey()&&hosted?item("Скопіювати посилання для другого телефона",async()=>{
+      try{await navigator.clipboard.writeText(appLink());dlg.close();toast("Посилання скопійовано. Надсилайте лише особисто.");}catch(e){toast("Не вдалося скопіювати");}
+    }):null,
+    cloudOn?item("Вставити посилання на спільний блокнот",openPaste):null,
+    cloudOn&&accessKey()?item("Відключити цей телефон",disconnect):null,
+    standalone()?null:item("Встановити на телефон",openInstall)),
+    el("p",null,cloudOn&&accessKey()?"Записи передаються на підключені телефони. Копію у файл усе одно робіть: вона захищає від помилкового видалення.":"Записи поки лише на цьому пристрої й самі на другий телефон не переходять. Перенести їх можна копією: збережіть файл тут, а там виберіть «Відновити з файла» і «Додати до наявного». Робіть копію після кожного дня з новими записами."),
+    el("div",{class:"row"},closeBtn()));
+}
+function addTrip(){
+  const id=uid("x"), base=spread(S,cur.id);
+  if(commit(st=>{st.trips[id]={ua:addDays(base.ua.date,1),it:addDays(base.it.date,1),del:false,t:stamp()};
+    for(const k of ["ua","it"]) st.pages[id+":"+k]={date:st.trips[id][k],manual:true,t:stamp()};
+  })){
+    go(id,cur.side,1); toast("Додано рейс. Перевірте дати на обох сторінках.");
+  }
+}
+async function dropTrip(){
+  const id=cur.id, all=ordered(), i=all.findIndex(s=>s.id===id);
+  if(!await ask("Прибрати цей порожній рейс?","Так, прибрати")) return;
+  const next=(all[i-1]||all[i+1]).id;
+  if(commit(st=>{
+    const s=spread(st,id); if(!s||s.ua.list.length||s.it.list.length) return false;
+    st.trips[id]={del:true,t:stamp(st.trips[id])};
+  })) go(next,cur.side,-1);
+}
+
+/* ---------- відновлення ---------- */
+const total=st=>Object.values(st.people).filter(p=>!p.del).length;
+function restored(text){cur={id:ordered()[0].id,side:"ua"};render();toast(text);}
+async function replaceAll(data){
+  const now=latest();
+  if(!await ask("Замінити все? Зараз записів: "+total(now)+", у файлі: "+total(data)+". Записів, яких немає у файлі, не залишиться."+(cloudOn&&accessKey()?" Заміна пошириться й на інші підключені телефони.":""),"Так, замінити все")) return;
+  const wasLocked=locked, oldRaw=wasLocked?readRaw():JSON.stringify(now);
+  try{localStorage.setItem(PREV,oldRaw);}catch(e){}
+  if(wasLocked) forgetMeta();
+  locked=false; banner();
+  const ok=write(replaceWith(now,data));
+  dlg.close(); restored("Блокнот замінено");
+  if(ok&&!wasLocked) toast("Блокнот замінено","Повернути як було",()=>{write(replaceWith(latest(),now));render();});
+}
+$("#file").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value="";
+  if(!f) return;
+  let data;
+  try{
+    if(f.size>8e6) throw new Error("big");
+    data=normalize(JSON.parse(await f.text()));
+  }catch(err){
+    open(el("h3",null,"Файл не підійшов"),el("p",null,"Це не резервна копія блокнота або файл пошкоджений. Ваші записи не змінилися."),el("div",{class:"row"},closeBtn()));
+    return;
+  }
+  open(el("h3",null,"Відновити з файла"),
+    el("p",null,"У файлі записів: "+total(data)+"."),
+    el("p",null,"«Додати до наявного» об’єднує записи. Якщо той самий запис є в обох місцях, лишається новіша зміна, зокрема викреслення чи видалення."),
+    el("p",null,"«Замінити все» лишає тільки те, що є у файлі."),
+    el("div",{class:"menu"},
+      locked?null:el("button",{class:"btn primary",onclick:()=>{
+        const before=total(latest());
+        write(merge(latest(),data)); dlg.close();
+        restored("Об’єднано. Було записів: "+before+", стало: "+total(S));
+      }},"Додати до наявного"),
+      el("button",{class:"btn danger",onclick:()=>replaceAll(data)},"Замінити все")),
+    el("div",{class:"row"},closeBtn("Скасувати")));
+});
+
+/* ---------- встановлення на телефон ---------- */
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const UA=navigator.userAgent;
+const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const ANDROID=/Android/.test(UA);
+const INAPP=(IOS||ANDROID)&&(/FBAN|FBAV|FB_IAB|FB4A|Instagram|Messenger|Viber|Telegram|; wv\)/i.test(UA)||!!window.TelegramWebviewProxy||(IOS&&!/Safari\//.test(UA)));
+const hosted=location.protocol==="http:"||location.protocol==="https:";
+let prompter=null;
+function openInstall(){
+  const p=t=>el("p",null,t), steps=(...x)=>el("ol",{class:"steps"},...x.map(t=>el("li",null,t)));
+  const copy=copyButton("Скопіювати посилання");
+  let nodes;
+  if(!hosted) nodes=[p("Зараз блокнот відкрито з файла. Встановити його на телефон можна, коли він відкривається за посиланням.")];
+  else if(INAPP) nodes=[p("Посилання відкрите всередині іншої програми (Viber, Telegram, Facebook). Звідси встановити не вийде."),
+    steps(IOS?"Відкрийте меню (⋯ або значок браузера) і виберіть «Відкрити в Safari».":"Відкрийте меню (⋮) і виберіть «Відкрити в Chrome» або «Відкрити в браузері».",
+      "Якщо такого пункту немає, скопіюйте посилання і вставте його в "+(IOS?"Safari.":"Chrome.")),copy];
+  else if(IOS&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA)) nodes=[p("Відкрийте це посилання в Safari: скопіюйте його і вставте в адресний рядок."),copy];
+  else if(IOS) nodes=[steps("Натисніть «Поділитися» (квадрат зі стрілкою вгору). Якщо кнопки не видно, спершу натисніть «⋯».",
+      "Прокрутіть і виберіть «На початковий екран».","Натисніть «Додати». На екрані з’явиться іконка «Пасажири»."),
+    ...(cloudOn&&accessKey()?[p("Додаток на iPhone має власне сховище. Перед встановленням скопіюйте посилання, а в додатку відкрийте «Меню», «Вставити посилання на спільний блокнот»."),copy]:
+      [p("Важливо: встановлений додаток на iPhone має власне сховище. Спочатку встановіть, а тоді вписуйте. Уже вписане в Safari перенесіть через резервну копію.")])];
+  else if(ANDROID) nodes=prompter?[p("Натисніть кнопку і підтвердьте встановлення."),el("button",{class:"btn primary",onclick:async()=>{
+      const e=prompter; prompter=null; dlg.close(); e.prompt(); await e.userChoice;
+    }},"Встановити")]:[steps("Відкрийте посилання в Chrome.","Натисніть меню ⋮ праворуч угорі.","Виберіть «Встановити додаток» або «Додати на головний екран».")];
+  else nodes=[p("Блокнот встановлюється на телефон: відкрийте це посилання на iPhone (Safari) або Android (Chrome).")];
+  open(el("h3",null,"Встановити на телефон"),el("p",null,"Borshuliak Bus: Пасажири"),...nodes,el("div",{class:"row"},closeBtn()));
+}
+function offerInstall(){
+  let later=false; try{later=!!localStorage.getItem(LATER);}catch(e){}
+  $("#install").hidden=!(hosted&&(IOS||ANDROID)&&!standalone()&&!later);
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompter=e;});
+window.addEventListener("appinstalled",()=>{$("#install").hidden=true;toast("Встановлено. Шукайте іконку «Пасажири».");});
+$("#bInstall").onclick=openInstall;
+$("#bLater").onclick=()=>{try{localStorage.setItem(LATER,"1");}catch(e){} $("#install").hidden=true;};
+
+/* ---------- керування ---------- */
+$("#prev").onclick=()=>step(-1);
+$("#next").onclick=()=>step(1);
+$("#addBar").onclick=()=>openForm(cur.side);
+$("#tabUa").onclick=()=>{if(cur.side!=="ua") go(cur.id,"ua",-1);};
+$("#tabIt").onclick=()=>{if(cur.side!=="it") go(cur.id,"it",1);};
+$("#bSearch").onclick=openSearch;
+$("#bJump").onclick=openJump;
+$("#bMenu").onclick=openMenu;
+$("#bDrop").onclick=dropTrip;
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||dlg.open||$("#ask").open) return;
+  if(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]")) return;
+  if(e.key==="ArrowRight"){e.preventDefault();step(1);}
+  if(e.key==="ArrowLeft"){e.preventDefault();step(-1);}
+});
+let touch=null;
+$("#book").addEventListener("touchstart",e=>{touch=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});
+$("#book").addEventListener("touchend",e=>{
+  if(!touch) return;
+  const dx=e.changedTouches[0].clientX-touch.x, dy=e.changedTouches[0].clientY-touch.y; touch=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6) step(dx<0?1:-1);
+},{passive:true});
+matchMedia("(min-width:880px)").addEventListener("change",render);
+window.addEventListener("storage",e=>{
+  if(e.key!==KEY&&e.key!==null) return;
+  const st=readStored();
+  if(!st) return;
+  if(locked){S=st;locked=false;banner();}
+  else if(readEpoch()!==epoch){epoch=readEpoch();S=st;}
+  else S=merge(S,st);
+  render();
+});
+window.addEventListener("beforeunload",e=>{if(unsaved||(dlg.open&&dirty())){e.preventDefault();e.returnValue="";}});
+
+/* ---------- старт ---------- */
+function start(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){}
+  if(raw!==null){
+    try{S=normalize(JSON.parse(raw));}
+    catch(e){
+      locked=true; S=blank();
+      banner("Збережені дані пошкоджені, блокнот їх не відкрив і не змінив. Збережіть їх у файл, а потім відновіть копію.",[
+        ["Зберегти пошкоджені дані",()=>download("borshuliak-bus-пошкоджені-"+today()+".json",raw)],
+        ["Відновити з файла",()=>$("#file").click()],
+        ["Почати новий блокнот",async()=>{
+          if(!await ask("Почати порожній блокнот? Пошкоджені дані буде замінено.","Так, почати")) return;
+          forgetMeta(); locked=false; banner(); write(blank()); render();
+        }]]);
+    }
+  }else{forgetMeta(); write(blank());}
+  if(cloudOn&&accessKey()) offset=readMeta(accessKey()).offset||0;
+  let pos=null;
+  try{pos=JSON.parse(sessionStorage.getItem(POS));}catch(e){}
+  if(pos&&spread(S,pos.id)&&SIDE[pos.side]) cur={id:pos.id,side:pos.side};
+  else{
+    const t=today(), n=t<FIRST_YEAR+"-01-01"?null:nearest(t);
+    cur=n?{id:n.id,side:n.side}:{id:ordered()[0].id,side:"ua"};
+  }
+  render();
+  offerInstall();
+  if(hosted){
+    document.head.append(el("link",{rel:"manifest",href:"manifest.webmanifest"}));
+    if("serviceWorker" in navigator){
+      const had=!!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden) r.update().catch(()=>{});})).catch(()=>{});
+      navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!dlg.open) toast("Є нова версія блокнота","Оновити",()=>location.reload());});
+    }
+    if(INAPP) openInstall();
+  }
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  setSync(""); takeKey(); sync();
+}
+window.addEventListener("hashchange",takeKey);
+window.addEventListener("online",sync);
+window.addEventListener("offline",()=>{if(cloudOn&&accessKey()) setSync("offline");});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) sync();});
+setInterval(()=>{if(!document.hidden&&accessKey()) sync();},30000);
+start();
+})();
+</script>
+</body>
+</html>
