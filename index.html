@@ -99,7 +99,20 @@ a.chip{color:var(--blue)}
 .short{display:none}
 .act.back{color:var(--blue)}
 .act .t{text-decoration:underline}
-li.struck .note .t,li.struck .who,li.struck .city,li.struck .from,li.struck .phone .t,li.struck .chip .t,li.struck .badge .t{text-decoration:line-through;text-decoration-thickness:2px;color:#6b6f7a}
+li.struck .note .t,li.struck .who,li.struck .city,li.struck .from,li.struck .to,li.struck .phone .t,li.struck .chip .t,li.struck .badge .t{text-decoration:line-through;text-decoration-thickness:2px;color:#6b6f7a}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* кольори пар: напівпрозорі, щоб лінійки аркуша було видно */
+.c1{--fill:rgba(255,174,0,.34);--pale:rgba(255,174,0,.14)}
+.c2{--fill:rgba(143,70,214,.23);--pale:rgba(143,70,214,.10)}
+li.p.c1,li.p.c2{background:var(--fill)}
+li.p.struck.c1,li.p.struck.c2{background:var(--pale)}
+li.struck:is(.c1,.c2) :is(.t,.from,.to){color:#585c67!important}
+li.p.c1.flash,li.p.c2.flash{box-shadow:inset 0 0 0 3px var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.legend span{min-width:0;max-width:100%;padding:1px 8px;border-radius:6px;background:var(--fill,transparent);border:1px solid #8c7a66;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.pair{min-height:64px;flex:1 1 130px;padding:8px;border:2px solid #8c7a66;border-radius:10px;font-size:19px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;background:linear-gradient(var(--fill),var(--fill)),#fff}
+.pair[aria-pressed=true]{border:4px solid var(--ink)}
+.pair[aria-pressed=true]::before{content:"✓ "}
 .empty{margin:0;padding:0 12px 0 var(--margin);line-height:var(--L);color:var(--soft)}
 .add{display:block;margin:12px 12px 0 var(--margin);width:calc(100% - var(--margin) - 12px);border:2px solid var(--c);color:var(--c)}
 .under{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:10px;color:#f3e9d8}
@@ -154,7 +167,7 @@ ol.steps li{margin:6px 0}
 dialog{width:min(560px,calc(100% - 16px));max-height:calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;border-radius:12px;background:#fdf9ee;color:var(--ink);padding:0;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(20,12,6,.65)}
 .dlg{padding:14px}
-.dlg h3{margin:0 0 8px;font:700 21px/1.3 Georgia,"Times New Roman",serif}
+.dlg h2{margin:0 0 8px;font:700 21px/1.3 Georgia,"Times New Roman",serif}
 .dlg p{margin:6px 0;overflow-wrap:anywhere}
 .f{display:block;margin:10px 0;font-weight:600}
 .f input,.f select,.f textarea{display:block;width:100%;min-width:0;min-height:48px;margin-top:4px;padding:8px 10px;font-size:18px;font-weight:400;background:#fff;border:1px solid #7d6d5a;border-radius:8px}
@@ -178,8 +191,9 @@ dialog::backdrop{background:rgba(20,12,6,.65)}
 .brand{margin:0 0 4px;text-align:center;font:700 14px/18px Georgia,"Times New Roman",serif;color:#f3e9d8}
 .sync{margin:0 0 4px;text-align:center;color:#f3e9d8;font-size:14px}
 .sync.bad{color:#1c2233;background:#ffe9a8;border-radius:8px;padding:6px 10px;font-weight:700}
-.person h3{margin:0}
+.person h2{margin:0}
 .person .sub{margin:0;color:var(--soft);font-size:15px}
+.person .sub.small{font-size:13px}
 .person .done{margin:4px 0 0;color:var(--green);font-weight:700}
 .person .f{margin:8px 0 0;font-size:15px}
 .person .f input,.person .f textarea{margin-top:2px}
@@ -208,6 +222,7 @@ summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font-wei
   :root{--L:26px;--margin:34px}
   body{background:#fff;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top,.tabs,.bar,.under,.install,.sync,.add,.act,.toast,.banner,dialog{display:none!important}
+  .legend span{font-size:11px}
   .wrap{padding:0;max-width:none}
   .brand{color:#000}
   .book,.book[data-side]{display:grid;grid-template-columns:1fr 1fr;gap:6mm;background:none;padding:0;animation:none}
@@ -261,6 +276,7 @@ summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font-wei
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <dialog id="ask"><div class="dlg"><p id="askText"></p><div class="row"><button class="btn" id="askNo">Ні, залишити</button><button class="btn danger" id="askYes"></button></div></div></dialog>
+<dialog id="who" aria-labelledby="whoTitle"><div class="dlg"><h2 id="whoTitle">Чий це телефон?</h2><p>Пасажири, вписані з нього, будуть цього кольору на всіх телефонах.</p><div class="row"><button type="button" class="pair c1" data-pair="1"></button><button type="button" class="pair c2" data-pair="2"></button></div><div class="row"><button type="button" class="cancel" id="whoLater">Пізніше</button></div></div></dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
 <script>
@@ -315,10 +331,12 @@ const longDate=s=>{const d=toDate(s);return DAYS[d.getUTCDay()]+", "+d.getUTCDat
 
 /* ---------- модель ----------
    Дані розкладено на окремі записи зі сталими id і часом зміни t, щоб два телефони можна було злити:
-     settings          дні виїзду
+     settings          дні виїзду (час t) і назви пар name1, name2 (свій час nt1, nt2)
      pages["<розворот>:ua|it"]  дата сторінки (null = за розкладом)
      trips[id]         додаткові рейси, видалення лишає {del:true}
-     people[id]        пасажири, видалення лишає {del:true} без особистих даних
+     people[id]        пасажири, видалення лишає {del:true} без особистих даних; pair (1|2) це колір того, хто вписав, at коли; ed і edAt хто з іншим кольором міняв і коли
+   Незнайомі поля пасажира й settings зберігаються; поле, якого немає в новішій версії, береться зі старішої,
+   тому телефон зі старим блокнотом не стирає пару чи назви.
    Тижневі розвороти не зберігаються: вони рахуються, і їхній id (понеділок тижня) однаковий на всіх пристроях.
    Номер пасажира не зберігається: це місце серед чинних за (order, id). */
 const blank=()=>({app:APP,v:2,settings:{dayUa:4,dayIt:0,t:0},horizon:FIRST_YEAR,pages:{},trips:{},people:{}});
@@ -358,13 +376,29 @@ function newer(a,b){
   if(!!a.del!==!!b.del) return a.del?a:b;
   return JSON.stringify(a)>=JSON.stringify(b)?a:b;
 }
+function join(a,b){
+  const w=newer(a,b), l=w===a?b:a;
+  return !l||w.del||l.del?w:Object.assign({},l,w);
+}
+/* дні виїзду й кожна назва пари мають власний час зміни */
+const named=s=>!!(s.nt1||s.nt2);
+function joinSettings(a,b){
+  const out=join(a,b);
+  for(const n of [1,2]){
+    const k="name"+n, t="nt"+n, ta=a[t]||0, tb=b[t]||0;
+    if(!ta&&!tb) continue;
+    const from=ta>tb||(ta===tb&&a[k]>=b[k])?a:b;
+    out[k]=from[k]; out[t]=from[t];
+  }
+  return out;
+}
 function mergeMap(a,b){
   const out={};
-  for(const id of new Set([...Object.keys(a),...Object.keys(b)])) out[id]=newer(a[id],b[id]);
+  for(const id of new Set([...Object.keys(a),...Object.keys(b)])) out[id]=join(a[id],b[id]);
   return out;
 }
 function merge(a,b){
-  const out={app:APP,v:2,settings:newer(a.settings,b.settings),horizon:Math.max(a.horizon,b.horizon),
+  const out={app:APP,v:2,settings:joinSettings(a.settings,b.settings),horizon:Math.max(a.horizon,b.horizon),
     pages:mergeMap(a.pages,b.pages),trips:mergeMap(a.trips,b.trips),people:mergeMap(a.people,b.people)};
   const busy=new Set(Object.values(out.people).filter(p=>!p.del).map(p=>p.page));
   for(const key in out.pages){
@@ -379,12 +413,14 @@ function merge(a,b){
 /* «замінити все»: те, чого немає у файлі, позначається видаленим, щоб не повернулося з іншої вкладки чи телефона */
 function replaceWith(now,file){
   const out=blank();
-  out.settings=Object.assign({},file.settings,{t:stamp(now.settings)});
+  out.settings=Object.assign({},now.settings,file.settings,{t:stamp(now.settings)});
+  for(const n of [1,2]) if(out.settings["nt"+n]) out.settings["nt"+n]=Math.max(Date.now()+offset,(now.settings["nt"+n]||0)+1);
   out.horizon=file.horizon;
   for(const map of ["people","trips","pages"])
     for(const id of new Set([...Object.keys(now[map]),...Object.keys(file[map])])){
       const f=file[map][id], t=stamp(now[map][id]);
-      out[map][id]=f?Object.assign({},f,{t}):map==="pages"?{date:null,manual:false,t}:{del:true,t};
+      const was=now[map][id];
+      out[map][id]=f?Object.assign({},was&&!was.del?was:null,f,{t},was&&was.pair?{pair:was.pair}:null):map==="pages"?{date:null,manual:false,t}:{del:true,t};
     }
   return out;
 }
@@ -397,6 +433,11 @@ function normalize(o){
   const str=(x,max)=>typeof x==="string"&&x.length<=max?x:bad();
   const num=x=>int(x,0,Number.MAX_SAFE_INTEGER);
   const date=x=>validDate(x)?x:bad();
+  /* поля з новіших версій не губляться */
+  const rest=(x,known)=>{
+    const more=Object.fromEntries(Object.entries(x).filter(([k])=>!known.includes(k)&&k!=="__proto__"));
+    return JSON.stringify(more).length<=2000?more:{};
+  };
   obj(o);
   if(o.app!==APP||o.v!==2) bad();
   const map=(src,idRe,fn)=>{
@@ -407,7 +448,12 @@ function normalize(o){
   };
   const SPREAD="(w\\d{4}-\\d\\d-\\d\\d|x[a-z0-9]{1,30})";
   const set=obj(o.settings);
-  const st={app:APP,v:2,settings:{dayUa:int(set.dayUa,0,6),dayIt:int(set.dayIt,0,6),t:num(set.t)},horizon:int(o.horizon,FIRST_YEAR,LAST_YEAR),
+  const names={};
+  for(const n of [1,2]){
+    const name=set["name"+n], at=set["nt"+n];
+    if(typeof name==="string"&&name.trim()&&name.length<=NAME_PAIR&&Number.isSafeInteger(at)&&at>0){names["name"+n]=name;names["nt"+n]=at;}
+  }
+  const st={app:APP,v:2,settings:Object.assign(rest(set,["dayUa","dayIt","t","name1","nt1","name2","nt2"]),{dayUa:int(set.dayUa,0,6),dayIt:int(set.dayIt,0,6),t:num(set.t)},names),horizon:int(o.horizon,FIRST_YEAR,LAST_YEAR),
     pages:map(o.pages,new RegExp("^"+SPREAD+":(ua|it)$"),x=>({date:x.date===null?null:date(x.date),manual:x.manual===true,t:num(x.t)})),
     trips:map(o.trips,/^x[a-z0-9]{1,30}$/,x=>x.del===true?{del:true,t:num(x.t)}:{ua:date(x.ua),it:date(x.it),del:false,t:num(x.t)}),
     people:map(o.people,/^p[a-z0-9]{1,30}$/,x=>{
@@ -416,6 +462,10 @@ function normalize(o){
       for(const k in LIM) r[k]=str(k==="from"&&x[k]===undefined?"":x[k],LIM[k]); /* старі копії без «Де сідає» */
       r.msg={}; for(const [k] of MSG) r.msg[k]=m[k]===true;
       r.struck=x.struck===true;
+      if(x.pair===1||x.pair===2) r.pair=x.pair;
+      if(x.ed===1||x.ed===2) r.ed=x.ed;
+      for(const k of ["at","edAt"]) if(Number.isSafeInteger(x[k])&&x[k]>0&&x[k]<8e15) r[k]=x[k];
+      Object.assign(r,rest(x,[...Object.keys(r),"pair","ed","at","edAt"]));
       if(!new RegExp("^"+SPREAD+":(ua|it)$").test(r.page)||(!r.last.trim()&&!r.first.trim())) bad();
       return r;
     })};
@@ -489,7 +539,7 @@ const getRec=(st,kind,id)=>kind==="settings"?st.settings:st[KINDS[kind]][id];
 function records(st){
   const out=[];
   for(const kind of ["trip","page","person"]) for(const id in st[KINDS[kind]]) out.push([kind,id,st[KINDS[kind]][id]]);
-  if(st.settings.t>0) out.push(["settings","s",st.settings]);
+  if(st.settings.t>0||named(st.settings)) out.push(["settings","s",st.settings]);
   return out;
 }
 const pending=(st,m)=>records(st).filter(([kind,id,v])=>{const b=m.base[kind+":"+id];return !b||b.j!==canon(v);});
@@ -509,7 +559,7 @@ function setSync(state){
   const n=$("#sync"), text=STATE_TEXT[state]||"";
   n.hidden=!cloudOn||!text; if(n.textContent!==text) n.textContent=text;
   n.classList.toggle("bad",state==="badkey");
-  $("#localNote").textContent=cloudOn&&accessKey()&&state!=="badkey"?"Записи передаються на телефони, підключені вашим посиланням.":"Записи поки лише на цьому пристрої. На другий телефон самі не переходять.";
+  $("#localNote").textContent=cloudOn&&accessKey()&&state!=="badkey"?"Записи передаються на телефони, підключені вашим посиланням.":"Записи поки лише на цьому пристрої. На інші телефони самі не переходять.";
 }
 function poke(){
   if(!cloudOn||!accessKey()) return;
@@ -542,8 +592,11 @@ function applyRemote(key,res,sent){
     if(!conflict&&b&&b.seq>=r.seq) continue;
     const local=getRec(st,r.kind,r.id);
     /* якщо цей телефон запис не міняв, бере серверний; якщо міняли обидва, новішу зміну */
-    const mine=local&&!(r.kind==="settings"&&local.t===0)&&(!b||canon(local)!==b.j);
-    let w=mine?newer(local,v):v;
+    const mine=local&&!(r.kind==="settings"&&local.t===0&&!named(local))&&(!b||canon(local)!==b.j);
+    let w=mine?(r.kind==="settings"?joinSettings(local,v):join(local,v)):v;
+    /* чого в базі немає (стерла стара версія), те повертається з телефона й передається знову;
+       пара, яку база вже знає, головніша */
+    if(local&&!local.del&&!w.del) w=Object.assign({},local,w,v.pair?{pair:v.pair}:null);
     if(r.kind==="page"&&w.date===null&&Object.values(st.people).some(p=>!p.del&&p.page===r.id)){
       const other=[local,v].find(x=>x&&x.date);
       if(other) w={date:other.date,manual:other.manual,t:w.t+1};
@@ -589,7 +642,61 @@ async function sync(){
 function connect(key){
   memKey=key; deadKey="";
   try{localStorage.setItem(ACCESS,key);}catch(e){}
-  setSync("sending"); sync();
+  setSync("sending"); render(); sync();
+  if(!myPair()&&!INAPP) askWho(); /* вбудований браузер вибір не збереже для додатка */
+}
+/* «Додати»: записи, яких ще не було в спільному блокноті, отримують пару цього телефона */
+function tagLocal(){
+  let sent={};
+  try{sent=JSON.parse(localStorage.getItem(SYNC_META)).base||{};}catch(e){}
+  const st=latest();
+  for(const id in st.people){
+    const p=st.people[id];
+    if(!p.del&&!p.pair&&!sent["person:"+id]) st.people[id]=Object.assign({},p,{pair:myPair()});
+  }
+  write(st);
+}
+
+/* ---------- пари ---------- */
+const PAIR=APP+":pair", NAME_PAIR=20, DEF={1:"Ігор і Аня",2:"Батьки"};
+let memPair=0;
+const shared=()=>cloudOn&&!!accessKey();
+function myPair(){let v=memPair; try{v=+localStorage.getItem(PAIR)||memPair;}catch(e){} return v===1||v===2?v:0;}
+function setPair(n){memPair=n; try{localStorage.setItem(PAIR,String(n));}catch(e){}}
+const pairName=n=>S.settings["name"+n]||DEF[n];
+/* «27 грудня, 15:40» */
+const moment=ms=>{const d=new Date(ms), y=d.getFullYear(); return d.getDate()+" "+MONTHS[d.getMonth()]+(y===new Date().getFullYear()?"":" "+y)+", "+pad(d.getHours())+":"+pad(d.getMinutes());};
+/* позначка, що запис іншого кольору змінював цей телефон */
+const touched=p=>shared()&&p.pair&&myPair()&&myPair()!==p.pair?{ed:myPair(),edAt:Date.now()+offset}:null;
+function labelPairs(){for(const b of document.querySelectorAll("button[data-pair]")) b.textContent=pairName(+b.dataset.pair);}
+let asking=null;
+function askWho(){
+  if(asking) return asking;
+  const w=$("#who");
+  labelPairs(); w.showModal();
+  return asking=new Promise(res=>w.addEventListener("close",()=>{asking=null;res(!!myPair());},{once:true}));
+}
+for(const b of document.querySelectorAll("#who .pair")) b.onclick=()=>{setPair(+b.dataset.pair);$("#who").close();};
+$("#whoLater").onclick=()=>$("#who").close();
+function openNames(){
+  const inputs=[1,2].map(n=>{const i=el("input",{maxlength:NAME_PAIR,autocomplete:"off",placeholder:DEF[n],class:"name"+n}); i.value=pairName(n); return i;});
+  const was=inputs.map(i=>i.value);
+  open(el("form",{onsubmit:e=>{
+      e.preventDefault(); dlg.close();
+      const changed=[1,2].filter(n=>inputs[n-1].value.trim()!==was[n-1]);
+      if(changed.length&&commit(st=>{
+        const set=Object.assign({},st.settings);
+        for(const n of changed){
+          set["name"+n]=inputs[n-1].value.trim()||DEF[n];
+          set["nt"+n]=Math.max(Date.now()+offset,(set["nt"+n]||0)+1);
+        }
+        st.settings=set;
+      })) toast("Назви збережено");
+    }},
+    el("h2",null,"Назви кольорів"),
+    el("p",null,"Назви бачать усі підключені телефони."),
+    el("label",{class:"f c1"},"Бурштиновий колір",inputs[0]),el("label",{class:"f c2"},"Фіолетовий колір",inputs[1]),
+    el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",type:"submit"},"Зберегти"))));
 }
 function resetLocal(){
   memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){}
@@ -615,9 +722,12 @@ async function useKey(key){
     catch(e){return stop("Не вдалося зберегти копію. Нічого не змінено.");}
     backup(); resetLocal(); dlg.close(); connect(key);
   }},"Почати зі спільного");
-  open(el("h3",null,"Спільний блокнот"),
+  open(el("h2",null,"Спільний блокнот"),
     el("p",null,"На цьому телефоні є "+countText(n)+". Додати їх до спільного блокнота?"),
-    el("div",{class:"row"},el("button",{type:"button",class:"btn primary",onclick:()=>{dlg.close();connect(key);}},"Додати"),fresh),
+    el("div",{class:"row"},el("button",{type:"button",class:"btn primary",onclick:async()=>{
+      if(!myPair()&&!await askWho()) return;
+      tagLocal(); dlg.close(); connect(key);
+    }},"Додати"),fresh),
     el("p",null,"«Почати зі спільного»: записи з цього телефона не передаються. Спершу вони збережуться копією у файл."),
     err,
     el("button",{type:"button",class:"cancel",onclick:tryClose},"Не підключати"));
@@ -645,7 +755,7 @@ function openPaste(){
       if(!key){err.textContent="У цьому тексті немає ключа. Скопіюйте посилання повністю.";return;}
       dlg.close(); useKey(key);
     }},
-    el("h3",null,"Вставити посилання"),
+    el("h2",null,"Вставити посилання"),
     el("p",null,"Вставте особисте посилання на блокнот. Записи з цього телефона не зникнуть, а додадуться до спільних."),
     el("label",{class:"f"},"Посилання",input),err,
     el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",type:"submit"},"Підключити"))));
@@ -653,7 +763,7 @@ function openPaste(){
 }
 async function disconnect(){
   if(!await ask("Відключити цей телефон від спільного блокнота? Записи на ньому лишаться, але передаватися перестануть.","Так, відключити")) return;
-  memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){} forgetMeta(); dlg.close(); setSync("nokey");
+  memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){} forgetMeta(); dlg.close(); setSync("nokey"); render();
 }
 
 /* ---------- телефон і посилання ---------- */
@@ -908,7 +1018,8 @@ const fullName=p=>[p.last,p.first,p.middle].filter(Boolean).join(" ");
 
 function row(p,num,side){
   const edit=()=>openForm(side,p.id);
-  const li=el("li",{class:"p"+(p.struck?" struck":""),"data-pid":p.id});
+  const li=el("li",{class:"p"+(p.struck?" struck":"")+(p.pair?" c"+p.pair:""),"data-pid":p.id});
+  if(p.pair) li.append(el("span",{class:"sr"},"Колір: "+pairName(p.pair)+". "));
   if(p.note) li.append(el("button",{class:"note",onclick:edit},T(p.note)));
   li.append(el("button",{class:"main"+(p.from?" routed":""),onclick:edit,title:"Змінити запис"},
     el("span",{class:"num"},T(p.struck?"—":num+".")),
@@ -939,7 +1050,14 @@ function row(p,num,side){
   li.append(c);
   return li;
 }
+function legend(list){
+  const pairs=[1,2].filter(n=>shared()||list.some(p=>p.pair===n));
+  if(!pairs.length) return null;
+  const count=n=>list.filter(p=>!p.struck&&(p.pair||0)===n).length, none=count(0);
+  return el("div",{class:"count legend"},...pairs.map(n=>el("span",{class:"c"+n},pairName(n)+": "+count(n))),none?el("span",null,"Без кольору: "+none):null);
+}
 function render(){
+  labelPairs();
   const all=ordered();
   if(!all.some(x=>x.id===cur.id)) cur.id=all[0].id;
   const s=all.find(x=>x.id===cur.id);
@@ -956,7 +1074,8 @@ function render(){
         el("h2",null,SIDE[side]),
         el("div",{class:"route"},side==="ua"?END.ua+" – "+END.it:END.it+" – "+END.ua),
         el("button",{class:"date",onclick:()=>openDate(side)},longDate(page.date),el("small",null,"натисніть, щоб змінити дату")),
-        el("div",{class:"count"},"Пасажирів: "+num)),
+        el("div",{class:"count"},"Пасажирів: "+num),
+        legend(page.list)),
       el("div",{class:"sheet"},page.list.length?ol:el("p",{class:"empty"},T("Ще нікого не вписано."))),
       el("button",{class:"btn add",onclick:()=>openForm(side)},"+ Вписати пасажира "+(side==="ua"?"з України":"з Італії")));
     const tab=$(side==="ua"?"#tabUa":"#tabIt");
@@ -1136,13 +1255,18 @@ function openForm(side,pid,done){
     const rec=collect();
     if(!rec.last&&!rec.first){err.textContent="Впишіть ім’я або прізвище.";inp.name.focus();return;}
     busy=true;
+    if(!old&&shared()&&!myPair()&&!await askWho()){busy=false;err.textContent="Щоб вписати, виберіть, чий це телефон. Введене не зникло.";return;}
     const there=latest().people[id];
-    if(old&&JSON.stringify(there)!==before&&!await ask("Цей запис тим часом змінили на другому телефоні або в іншій вкладці. Зберегти вашу версію?","Так, зберегти")){busy=false;return;}
+    if(old&&JSON.stringify(there)!==before&&!await ask("Цей запис тим часом змінили на іншому телефоні або в іншій вкладці. Зберегти вашу версію?","Так, зберегти")){busy=false;return;}
     const ok=commit(st=>{
       const s=spread(st,sid); if(!s) return false;
       const prev=st.people[id], live=prev&&!prev.del?prev:null;
       const order=live?live.order:Math.max(Date.now(),...s[side].list.map(p=>p.order+1));
-      st.people[id]=Object.assign({page:key,order,t:stamp(prev),del:false},rec,{struck:live?live.struck:false});
+      /* пара визначається раз, коли вписують; зміна запису її не чіпає */
+      const pair=live?live.pair:old?old.pair:shared()?myPair():0;
+      const changed=live&&Object.keys(rec).some(k=>canon(rec[k])!==canon(live[k]));
+      st.people[id]=Object.assign({},live,{page:key,order,t:stamp(prev),del:false},rec,{struck:live?live.struck:false},pair?{pair}:null,
+        live?(changed?touched(live):null):{at:old&&old.at||Date.now()+offset});
       /* перший запис закріплює дату сторінки, щоб зміна днів її не пересунула */
       const pg=st.pages[key];
       if(!pg||pg.date===null) st.pages[key]={date:s[side].date,manual:false,t:pg?pg.t:1};
@@ -1153,8 +1277,10 @@ function openForm(side,pid,done){
     if(!old&&!unsaved) toast("Вписано: "+fullName(rec));
   }
   form=el("form",{class:"person",onsubmit:submit,novalidate:true},
-    el("h3",null,old?"Змінити запис":"Новий пасажир"),
+    el("h2",null,old?"Змінити запис":"Новий пасажир"),
     el("p",{class:"sub"},SIDE[side]+" · "+longDate(page.date)),
+    old&&old.pair&&old.at?el("p",{class:"sub small"},"Вписано: "+pairName(old.pair)+", "+moment(old.at)):null,
+    old&&old.pair&&old.ed&&old.ed!==old.pair&&old.edAt?el("p",{class:"sub small"},"Змінено: "+pairName(old.ed)+", "+moment(old.edAt)):null,
     done?el("p",{class:"done",role:"status"},done):null,
     fieldName,
     phone,
@@ -1186,7 +1312,7 @@ function flashRow(pid){
   setTimeout(()=>li.classList.remove("flash"),2000);
 }
 function setStruck(side,pid,val){
-  commit(st=>{const p=st.people[pid]; if(!p||p.del) return false; st.people[pid]=Object.assign({},p,{struck:val,t:stamp(p)});});
+  commit(st=>{const p=st.people[pid]; if(!p||p.del) return false; st.people[pid]=Object.assign({},p,{struck:val,t:stamp(p)},touched(p));});
 }
 function removeP(side,pid){
   let gone;
@@ -1219,7 +1345,7 @@ function openDate(side){
   const sid=cur.id, start=spread(S,sid)[side].date, sel=dateSelects(start);
   const view=el("p",{"aria-live":"polite"},longDate(start));
   sel.selects.forEach(s=>s.addEventListener("change",()=>view.textContent=longDate(sel.get())));
-  open(el("h3",null,"Дата: "+SIDE[side]),sel.node,view,
+  open(el("h2",null,"Дата: "+SIDE[side]),sel.node,view,
     el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",onclick:()=>{
       const v=sel.get();
       dlg.close();
@@ -1229,7 +1355,7 @@ function openDate(side){
 }
 function openJump(){
   const sel=dateSelects(spread(S,cur.id)[cur.side].date,true);
-  open(el("h3",null,"Перейти до дати"),
+  open(el("h2",null,"Перейти до дати"),
     el("button",{class:"btn wide",onclick:()=>{dlg.close();goNearest();}},"Найближчий рейс"),
     el("p",null,"Або виберіть місяць чи дату:"),sel.node,
     el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",onclick:()=>{
@@ -1263,7 +1389,7 @@ function openSearch(){
     if(!found) out.append(el("p",null,"Нікого не знайдено."));
     if(found>100) out.append(el("p",null,"Показано перші 100. Уточніть запит."));
   });
-  open(el("h3",null,"Пошук по всьому блокноту"),el("label",{class:"f"},"Кого шукаємо",q),out,el("div",{class:"row"},closeBtn()));
+  open(el("h2",null,"Пошук по всьому блокноту"),el("label",{class:"f"},"Кого шукаємо",q),out,el("div",{class:"row"},closeBtn()));
   q.focus();
 }
 function openSettings(){
@@ -1272,12 +1398,12 @@ function openSettings(){
     s.value=val; return [s,el("label",{class:"f"},label,s)];
   };
   const [a,an]=pick("Виїзд з України",S.settings.dayUa), [b,bn]=pick("Виїзд з Італії",S.settings.dayIt);
-  open(el("h3",null,"Дні виїзду"),an,bn,
+  open(el("h2",null,"Дні виїзду"),an,bn,
     el("p",null,"Зміняться лише порожні сторінки, де дату не міняли вручну."),
     el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",onclick:()=>{
       dlg.close();
       if(commit(st=>{
-        st.settings={dayUa:+a.value,dayIt:+b.value,t:stamp(st.settings)};
+        st.settings=Object.assign({},st.settings,{dayUa:+a.value,dayIt:+b.value,t:stamp(st.settings)});
         const busy=new Set(Object.values(st.people).filter(p=>!p.del).map(p=>p.page));
         for(const key in st.pages){
           const pg=st.pages[key];
@@ -1288,19 +1414,26 @@ function openSettings(){
 }
 function openMenu(){
   const item=(t,f)=>el("button",{class:"btn",onclick:f},t);
-  open(el("h3",null,"Меню"),el("div",{class:"menu"},
+  const who=shared()?[el("p",null,myPair()?"Цей телефон: "+pairName(myPair())+". Зміна стосується лише нових записів.":"Чий це телефон?"),
+    el("div",{class:"row"},...[1,2].map(n=>el("button",{type:"button",class:"pair c"+n,"data-pair":n,"aria-pressed":String(myPair()===n),
+      onclick:async()=>{
+        if(myPair()===n) return;
+        if(myPair()&&!await ask("Закріпити цей телефон за кольором «"+pairName(n)+"»? Нові записи з нього будуть цього кольору.","Так, змінити")) return;
+        setPair(n);dlg.close();toast("Нові записи: "+pairName(n));}},pairName(n))))]:[];
+  open(el("h2",null,"Меню"),...who,el("div",{class:"menu"},
+    shared()?item("Назви кольорів",openNames):null,
     item("+ Додати рейс",()=>{dlg.close();addTrip();}),
     item("Дні виїзду",openSettings),
     item("Друк або PDF цього розвороту",()=>{dlg.close();window.print();}),
     item("Зберегти резервну копію у файл",()=>{dlg.close();backup();}),
     item("Відновити з файла",()=>{dlg.close();$("#file").click();}),
-    cloudOn&&accessKey()&&hosted?item("Скопіювати посилання для другого телефона",async()=>{
+    cloudOn&&accessKey()&&hosted?item("Скопіювати посилання для інших телефонів",async()=>{
       try{await navigator.clipboard.writeText(appLink());dlg.close();toast("Посилання скопійовано. Надсилайте лише особисто.");}catch(e){toast("Не вдалося скопіювати");}
     }):null,
     cloudOn?item("Вставити посилання на спільний блокнот",openPaste):null,
     cloudOn&&accessKey()?item("Відключити цей телефон",disconnect):null,
     standalone()?null:item("Встановити на телефон",openInstall)),
-    el("p",null,cloudOn&&accessKey()?"Записи передаються на підключені телефони. Копію у файл усе одно робіть: вона захищає від помилкового видалення.":"Записи поки лише на цьому пристрої й самі на другий телефон не переходять. Перенести їх можна копією: збережіть файл тут, а там виберіть «Відновити з файла» і «Додати до наявного». Робіть копію після кожного дня з новими записами."),
+    el("p",null,cloudOn&&accessKey()?"Записи передаються на підключені телефони. Копію у файл усе одно робіть: вона захищає від помилкового видалення.":"Записи поки лише на цьому пристрої й самі на інші телефони не переходять. Перенести їх можна копією: збережіть файл тут, а там виберіть «Відновити з файла» і «Додати до наявного». Робіть копію після кожного дня з новими записами."),
     el("div",{class:"row"},closeBtn()));
 }
 function addTrip(){
@@ -1343,10 +1476,10 @@ $("#file").addEventListener("change",async e=>{
     if(f.size>8e6) throw new Error("big");
     data=normalize(JSON.parse(await f.text()));
   }catch(err){
-    open(el("h3",null,"Файл не підійшов"),el("p",null,"Це не резервна копія блокнота або файл пошкоджений. Ваші записи не змінилися."),el("div",{class:"row"},closeBtn()));
+    open(el("h2",null,"Файл не підійшов"),el("p",null,"Це не резервна копія блокнота або файл пошкоджений. Ваші записи не змінилися."),el("div",{class:"row"},closeBtn()));
     return;
   }
-  open(el("h3",null,"Відновити з файла"),
+  open(el("h2",null,"Відновити з файла"),
     el("p",null,"У файлі записів: "+total(data)+"."),
     el("p",null,"«Додати до наявного» об’єднує записи. Якщо той самий запис є в обох місцях, лишається новіша зміна, зокрема викреслення чи видалення."),
     el("p",null,"«Замінити все» лишає тільки те, що є у файлі."),
@@ -1385,7 +1518,7 @@ function openInstall(){
       const e=prompter; prompter=null; dlg.close(); e.prompt(); await e.userChoice;
     }},"Встановити")]:[steps("Відкрийте посилання в Chrome.","Натисніть меню ⋮ праворуч угорі.","Виберіть «Встановити додаток» або «Додати на головний екран».")];
   else nodes=[p("Блокнот встановлюється на телефон: відкрийте це посилання на iPhone (Safari) або Android (Chrome).")];
-  open(el("h3",null,"Встановити на телефон"),el("p",null,"Borshuliak Bus: Пасажири"),...nodes,el("div",{class:"row"},closeBtn()));
+  open(el("h2",null,"Встановити на телефон"),el("p",null,"Borshuliak Bus: Пасажири"),...nodes,el("div",{class:"row"},closeBtn()));
 }
 function offerInstall(){
   let later=false; try{later=!!localStorage.getItem(LATER);}catch(e){}
@@ -1407,7 +1540,7 @@ $("#bJump").onclick=openJump;
 $("#bMenu").onclick=openMenu;
 $("#bDrop").onclick=dropTrip;
 document.addEventListener("keydown",e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||dlg.open||$("#ask").open) return;
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||dlg.open||$("#ask").open||$("#who").open) return;
   if(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]")) return;
   if(e.key==="ArrowRight"){e.preventDefault();step(1);}
   if(e.key==="ArrowLeft"){e.preventDefault();step(-1);}
@@ -1468,7 +1601,9 @@ function start(){
     if(INAPP) openInstall();
   }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  const fromLink=!!keyFrom(location.hash);
   setSync(""); takeKey(); sync();
+  if(!fromLink&&!locked&&shared()&&!myPair()&&!INAPP) askWho();
 }
 window.addEventListener("hashchange",takeKey);
 window.addEventListener("online",sync);
