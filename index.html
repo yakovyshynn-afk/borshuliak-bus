@@ -126,6 +126,8 @@ ol.steps li{margin:6px 0}
 }
 @media(max-width:359px){
   dialog .checks{gap:2px}
+  dialog .phonebox input{font-size:16px;padding:8px 6px}
+  .cc{width:44px}
   dialog .checks label{font-size:12px;padding:4px 0}
   dialog .dlg{padding:8px}
   :root{--margin:32px}
@@ -159,6 +161,13 @@ dialog::backdrop{background:rgba(20,12,6,.65)}
 .f textarea{min-height:84px;resize:vertical}
 .hint{display:block;font-weight:400;font-size:16px;color:var(--soft);min-height:1.4em}
 .hint.warn,.err{color:#8a3b00}
+.hint.good{color:var(--green);font-weight:700}
+.phonebox{display:flex;gap:4px;margin-top:2px}
+.person .f .phonebox input{flex:1;margin:0}
+.ccs{display:flex;gap:4px}
+.cc{width:46px;min-height:48px;padding:0;border:1px solid #7d6d5a;border-radius:8px;background:#fff;font-weight:700}
+.cc[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ask .cc{border:3px solid #e8a100}
 .err{font-weight:700}
 .checks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:4px;margin:8px 0}
 .checks label{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding:4px 2px;border:1px solid #7d6d5a;border-radius:8px;background:#fff;font-size:clamp(13px,3.5vw,16px);font-weight:600;min-width:44px;cursor:pointer}
@@ -648,32 +657,140 @@ async function disconnect(){
 }
 
 /* ---------- телефон і посилання ---------- */
+/* Коди й довжини. Україна: повідомлення ITU про нумерацію (+380, 9 цифр; 50, 63, 66–68, 73, 91–99, 790 мобільні,
+   31–69 і 89x стаціонарні); 39, 75, 77 за довідником index.minfin.com.ua. Італія: мобільні 32–39, 9 або 10 цифр;
+   стаціонарні з 0, 6–11 цифр. */
+const UA_MOBILE=/^(39|50|63|66|67|68|73|75|77|9[1-9]|790)/;
+const UA_FIXED=/^(3[1-8]|4[13-8]|5[1-7]|6[12459]|89[1-9])/;
+function splitPhone(text){
+  const odd=/[^\d+\s().\-]/.test(text)||text.replace(/^[\s(]+/,"").lastIndexOf("+")>0;
+  let d=text.replace(/\D/g,""), plus=/^[\s(]*\+/.test(text);
+  if(!plus&&d.startsWith("00")){d=d.slice(2);plus=true;}
+  return {d,plus,odd};
+}
+/* країна й національна частина; null, коли вгадувати не можна. final: номер уже дописано */
+function detectPhone(d,plus,final,manual){
+  const ua=nat=>({cc:"UA",nat}), it=nat=>({cc:"IT",nat});
+  if(plus){
+    if(d.startsWith("380")) return ua(d.slice(3).replace(/^0/,""));
+    if(d.startsWith("39")) return it(d.slice(2));
+    return "380".startsWith(d)?null:{cc:"X",nat:d};
+  }
+  if(!d) return null;
+  if(manual==="UA"){
+    if(d.startsWith("380")&&d.length>=(final?11:12)) return ua(d.slice(3));
+    if(d[0]==="0") return d.length>=3||final?ua(d.slice(1)):null;
+    return d.length>=9||final?ua(d):null;
+  }
+  if(manual==="IT"){
+    if(d.startsWith("39")&&d.length>=11) return it(d.slice(2));
+    return d.length>=(d[0]==="0"?3:9)||final?it(d):null;
+  }
+  if(d[0]==="0") return d.length>=3&&UA_MOBILE.test(d.slice(1))?ua(d.slice(1)):null;
+  if(d.startsWith("380")){
+    if(d.length>=12) return ua(d.slice(3));
+    return final&&(d.length===9||d.length===10)&&!UA_MOBILE.test(d.slice(3))?it(d):null;
+  }
+  if(d.startsWith("39")){ /* код Італії чи мобільний 39X: розрізняє довжина */
+    if(d.length>=11&&(d[2]==="3"||d[2]==="0")) return it(d.slice(2));
+    return d.length===10?(final||!"30".includes(d[2])?it(d):null):null;
+  }
+  if(/^3[2-8]/.test(d)) return d.length>=9?it(d):null;
+  return d.length>=9&&UA_MOBILE.test(d)?ua(d):null;
+}
+function groupPhone(r){
+  const n=r.nat, sizes=r.cc==="UA"?(n.startsWith("790")?[3,3,3]:[2,3,2,2]):n[0]==="3"?[3,3,99]:[99];
+  const parts=[]; let i=0;
+  for(const k of sizes){if(i>=n.length) break; parts.push(n.slice(i,i+k)); i+=k;}
+  if(i<n.length) parts.push(n.slice(i));
+  return [r.cc==="UA"?"+380":"+39",...parts].join(" ");
+}
+/* чи має номер правильний вигляд (не чи він існує) */
+function checkPhone(r){
+  const n=r.nat, len=n.length;
+  const short=k=>({ok:false,text:"Бракує "+k+(k%10===1&&k%100!==11?" цифри":" цифр")});
+  const long={ok:false,text:"Забагато цифр"}, code={ok:false,text:"Немає такого мобільного коду"}, good=text=>({ok:true,text:"Вигляд правильний"+(text||"")});
+  if(r.cc==="UA"){
+    const mobile=UA_MOBILE.test(n), fixed=UA_FIXED.test(n);
+    if(len>=(/^(79|89)/.test(n)?3:2)&&!mobile&&!fixed) return code;
+    return len<9?short(9-len):len>9?long:good(mobile?"":" (стаціонарний)");
+  }
+  if(n[0]==="0") return len<6?short(6-len):len>11?long:good(" (стаціонарний)");
+  if(len&&(n[0]!=="3"||(len>=2&&!/^3[2-9]/.test(n)))) return code;
+  return len<9?short(9-len):len>10?long:good(len===9?" (частіше 10 цифр)":"");
+}
 function phoneInfo(raw){
   const text=raw.trim();
   if(!text) return null;
-  const odd=/[^\d+\s().\-]/.test(text)||text.lastIndexOf("+")>0;
-  let d=text.replace(/\D/g,"");
-  let plus=text.startsWith("+");
-  if(!plus&&d.startsWith("00")){d=d.slice(2);plus=true;}
-  let cc="", nat="";
-  if(!odd){
-    if(d.startsWith("380")&&(plus||d.length===12)){cc="UA";nat=d.slice(3);}
-    else if(!plus&&d.length===10&&d[0]==="0"){cc="UA";nat=d.slice(1);}
-    else if(d.startsWith("39")&&(plus||(d.length>=11&&d[2]==="3"))){cc="IT";nat=d.slice(2);}
-    else if(!plus&&d[0]==="3"&&(d.length===9||d.length===10)){cc="IT";nat=d;}
-  }
-  const okLen=cc==="UA"?nat.length===9:cc==="IT"&&nat.length>=(nat[0]==="3"?9:6)&&nat.length<=11;
-  let shown=text, intl="";
-  if(okLen){
-    if(cc==="UA"){intl="+380"+nat;shown="+380 "+nat.slice(0,2)+" "+nat.slice(2,5)+" "+nat.slice(5,7)+" "+nat.slice(7);}
-    else{intl="+39"+nat;shown="+39 "+(nat[0]==="3"?nat.slice(0,3)+" "+nat.slice(3,6)+" "+nat.slice(6):nat);}
-  }else if(!odd&&plus&&d.length>=8&&d.length<=15) intl="+"+d;
-  const tel=intl||(d.length>=5?(plus?"+":"")+d:"");
-  let warn="";
+  const {d,plus,odd}=splitPhone(text);
+  const r=odd?null:detectPhone(d,plus,true,"");
+  let cc="", shown=text, intl="", warn="", good="", ask=false;
   if(odd) warn="У номері є зайві символи";
-  else if(cc&&!okLen) warn="Перевірте кількість цифр";
-  else if(!cc) warn="Не схоже на номер України чи Італії";
-  return {cc,shown,intl,tel,warn};
+  else if(r&&r.cc!=="X"){
+    cc=r.cc; const c=checkPhone(r);
+    if(c.ok){good=c.text; shown=groupPhone(r); intl=(cc==="UA"?"+380":"+39")+r.nat;}
+    else warn=c.text;
+  }else if(r){
+    warn="Інша країна, перевірити не можу";
+    if(d.length>=8&&d.length<=15) intl="+"+d;
+  }else if(!plus&&d.length>=6){warn="Яка країна? Натисніть UA або IT"; ask=true;}
+  else warn="Номер неповний";
+  const tel=intl||(d.length>=5?(plus?"+":"")+d:"");
+  return {cc,shown,intl,tel,warn,good,ask};
+}
+/* пробіли й код під час набору; незрозуміле лишається, як набрано */
+function formatPhone(text,final,manual){
+  const {d,plus,odd}=splitPhone(text);
+  const r=odd?null:detectPhone(d,plus,final,manual);
+  return r&&r.cc!=="X"?groupPhone(r):text;
+}
+/* поле телефону: курсор лишається біля тих самих цифр */
+function phoneField(input,onChange){
+  let manual="", prev=input.value;
+  const count=t=>t.replace(/\D/g,"").length;
+  const set=(value,after)=>{
+    input.value=value; prev=value;
+    if(after===null||document.activeElement!==input) return;
+    let left=count(value)-after, pos=value[0]==="+"?1:0;
+    if(after===0) pos=value.length;
+    else for(let i=0;left>0&&i<value.length;i++) if(/\d/.test(value[i])){left--;pos=i+1;}
+    input.setSelectionRange(pos,pos);
+  };
+  input.addEventListener("input",e=>{
+    let value=input.value, at=input.selectionStart??value.length;
+    const type=e.inputType||"";
+    /* стерли лише пробіл: прибрати цифру поруч із ним */
+    if(prev.length===value.length+1&&count(prev)===count(value)){
+      if(type==="deleteContentBackward"&&prev[at]===" "&&at>0){value=value.slice(0,at-1)+value.slice(at);at--;}
+      else if(type==="deleteContentForward"&&prev[at]===" ") value=value.slice(0,at)+value.slice(at+1);
+    }
+    const after=count(value.slice(at));
+    const final=type!=="insertText"&&!type.startsWith("delete")&&type!=="insertCompositionText"; /* вставили чи підставили цілий номер */
+    if(!count(value)&&count(prev)) manual="";
+    /* без коду стирання нічого не переставляє; з кодом пробіли вирівнюються */
+    set(type.startsWith("delete")&&!value.startsWith("+")?value:formatPhone(value,final,manual),after);
+    onChange();
+  });
+  input.addEventListener("blur",()=>{set(formatPhone(input.value,true,manual),null);onChange();});
+  return {
+    manual:()=>manual,
+    /* ручний вибір країни головніший за автоматичний */
+    choose(cc){
+      manual=cc;
+      const {d,plus,odd}=splitPhone(input.value);
+      if(d&&!odd){
+        const now=detectPhone(d,plus,true,"");
+        let nat=now&&now.cc!=="X"?now.nat:d;
+        if(!now||now.cc==="X"){if(cc==="UA"&&nat.startsWith("380")) nat=nat.slice(3); else if(cc==="IT"&&nat.startsWith("39")&&nat.length>=11) nat=nat.slice(2);}
+        if(!now||now.cc!==cc){
+          if(cc==="UA") nat=nat.replace(/^0/,"");
+          else if(now&&now.cc==="UA"&&nat[0]!=="3") nat="0"+nat;
+          set(groupPhone({cc,nat}),null);
+        }
+      }
+      onChange();
+    }
+  };
 }
 function tgUrl(v){
   const m=v.trim().replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i,"").replace(/^@/,"").replace(/\/$/,"");
@@ -943,13 +1060,36 @@ function openForm(side,pid,done){
   const fieldName=field("name","Прізвище, ім’я, по батькові",{maxlength:NAME_MAX,autocapitalize:"words"});
   const oldName=old?fullName(old):"";
   inp.name.value=oldName;
-  const hint=el("span",{class:"hint","aria-live":"polite"});
-  const phone=field("phone","Телефон",{type:"tel",inputmode:"tel"});
-  phone.append(hint);
+  const hint=el("span",{class:"hint","aria-live":"polite"}), dup=el("span",{class:"hint warn","aria-live":"polite"});
+  make("phone",{id:"f-phone",type:"tel",inputmode:"tel",autocomplete:"tel",maxlength:LIM.phone});
+  const oldPhone=old?((phoneInfo(old.phone)||{}).shown||old.phone):"";
+  inp.phone.value=oldPhone;
+  let picker;
+  const ccButtons=["UA","IT"].map(cc=>el("button",{type:"button",class:"cc","data-cc":cc,"aria-pressed":"false",
+    onmousedown:e=>e.preventDefault(),onclick:()=>picker.choose(cc)},cc));
+  const phone=el("div",{class:"f"},el("label",{for:"f-phone"},"Телефон"),
+    el("div",{class:"phonebox"},inp.phone,el("div",{class:"ccs",role:"group","aria-label":"Країна номера"},...ccButtons)),hint,dup);
   const onPhone=()=>{
     const i=phoneInfo(inp.phone.value);
-    hint.className="hint"+(i&&i.warn?" warn":"");
-    hint.textContent=!i?"":i.warn?i.warn+". Зберегти можна.":(i.cc==="UA"?"Україна: ":"Італія: ")+i.shown;
+    const cc=(i&&i.cc)||(picker&&picker.manual())||"";
+    for(const b of ccButtons) b.setAttribute("aria-pressed",String(b.dataset.cc===cc));
+    const quiet=!i||(i.warn==="Номер неповний");
+    hint.className="hint"+(!quiet&&i.warn?" warn":i&&i.good?" good":"");
+    hint.textContent=quiet?"":i.good||i.warn+(i.ask?"":". Зберегти можна.");
+    phone.classList.toggle("ask",!!(i&&i.ask));
+    const same=samePhone(i);
+    dup.textContent=same?"Цей номер уже має "+same+".":"";
+  };
+  const samePhone=i=>{
+    const key=i&&(i.intl||i.tel).replace(/\D/g,"");
+    if(!key||key.length<7) return "";
+    let n=0;
+    for(const p of spread(S,sid)[side].list){
+      if(!p.struck) n++;
+      const other=p.id!==id&&phoneInfo(p.phone);
+      if(other&&(other.intl||other.tel).replace(/\D/g,"")===key) return (p.struck?"викреслений ":"№"+n+" ")+fullName(p);
+    }
+    return "";
   };
   /* Enter або «Далі»: наступне поле, з останнього зберегти */
   let form;
@@ -980,6 +1120,10 @@ function openForm(side,pid,done){
     const [last="",first="",...rest]=typed.split(/\s+/);
     Object.assign(r,old&&typed===oldName?{last:old.last,first:old.first,middle:old.middle}:{last,first,middle:rest.join(" ")});
     for(const k in LIM) if(!(k in r)) r[k]=inp[k].value.trim();
+    /* правильний номер зберігається в міжнародному вигляді; незмінений старий не переписується */
+    const info=phoneInfo(r.phone);
+    if(old&&inp.phone.value===oldPhone) r.phone=old.phone;
+    else if(info&&info.good) r.phone=info.intl;
     const o={}; for(const k in LIM) o[k]=r[k];
     o.msg={}; for(const [k] of MSG) o.msg[k]=checks[k].checked;
     return o;
@@ -1027,7 +1171,7 @@ function openForm(side,pid,done){
     if(e.key!=="Enter"||e.defaultPrevented||e.isComposing||e.shiftKey||!e.target.name||e.target.type==="checkbox") return;
     e.preventDefault(); next(e.target);
   });
-  inp.phone.addEventListener("input",onPhone);
+  picker=phoneField(inp.phone,onPhone);
   inp.note.addEventListener("input",grow);
   (extra.open?inp.fbLink:inp.note).setAttribute("enterkeyhint","done");
   open(form); onPhone(); grow();
@@ -1104,12 +1248,13 @@ function openSearch(){
   q.addEventListener("input",()=>{
     out.textContent="";
     const text=norm(q.value); if(text.length<2){out.append(el("p",null,"Введіть щонайменше 2 символи."));return;}
-    const digits=/^[\d+\s().\-]+$/.test(text)?text.replace(/\D/g,""):"";
+    const typed=/^[\d+\s().\-]+$/.test(q.value.trim())?q.value.replace(/\D/g,""):"";
+    const digits=[...new Set([typed,typed.replace(/^00/,""),typed.replace(/^0/,"")])].filter(v=>v.length>=3);
     let found=0;
     for(const s of ordered()) for(const side of ["ua","it"]) for(const p of s[side].list){
       const info=phoneInfo(p.phone);
       const hit=norm(fullName(p)).includes(text)||inPlace(p.city,text)||inPlace(p.from,text)||
-        (digits.length>=3&&[p.phone,info?info.intl:""].some(v=>v.replace(/\D/g,"").includes(digits)));
+        [p.phone,info?info.intl:""].some(v=>digits.some(d=>v.replace(/\D/g,"").includes(d)));
       if(!hit||++found>100) continue;
       out.append(el("button",{class:"btn",onclick:()=>{dlg.close();go(s.id,side);flashRow(p.id);}},
         el("b",null,fullName(p)),(p.struck?" (викреслений)":""),el("br"),

@@ -1,5 +1,5 @@
 /* блокнот відкривається без інтернету; з кожним випуском піднімати номер. Записи тут не зберігаються. */
-const C="pas-ua-it-v5";
+const C="pas-ua-it-v6";
 const FILES=["./","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("pas-ua-it-")&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
