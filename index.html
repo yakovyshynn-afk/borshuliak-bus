@@ -113,6 +113,18 @@ li.p.c1.flash,li.p.c2.flash{box-shadow:inset 0 0 0 3px var(--ink)}
 .pair{min-height:64px;flex:1 1 130px;padding:8px;border:2px solid #8c7a66;border-radius:10px;font-size:19px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;background:linear-gradient(var(--fill),var(--fill)),#fff}
 .pair[aria-pressed=true]{border:4px solid var(--ink)}
 .pair[aria-pressed=true]::before{content:"✓ "}
+.who small,.pair small{font-weight:400}
+.pair small{display:block;font-size:14px}
+.qty{display:inline-block;margin-left:8px;padding:0 6px;border:1px solid #8c7a66;border-radius:6px;background:#fff;font-size:14px;font-weight:700;line-height:1.5}
+li.struck .qty{text-decoration:line-through}
+.me{display:flex;justify-content:center;margin-bottom:4px}
+.me button{min-height:44px;max-width:100%;padding:4px 12px;border:1px solid #8c7a66;border-radius:8px;font-size:15px;font-weight:600;color:var(--ink);background:linear-gradient(var(--fill,transparent),var(--fill,transparent)),#fff;overflow-wrap:anywhere}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:15px;font-weight:600}
+.stepper div{display:flex;gap:6px}
+.stepper button{width:56px;min-height:48px;padding:0;font-size:26px;line-height:1}
+.person .stepper input{width:56px;min-height:48px;padding:0;text-align:center;font-size:20px;font-weight:700;background:#fff;border:1px solid #7d6d5a;border-radius:8px}
+.paircc{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.paircc .pair{min-height:48px;font-size:15px}
 .empty{margin:0;padding:0 12px 0 var(--margin);line-height:var(--L);color:var(--soft)}
 .add{display:block;margin:12px 12px 0 var(--margin);width:calc(100% - var(--margin) - 12px);border:2px solid var(--c);color:var(--c)}
 .under{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:10px;color:#f3e9d8}
@@ -221,7 +233,7 @@ summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font-wei
   @page{size:A4 landscape;margin:8mm}
   :root{--L:26px;--margin:34px}
   body{background:#fff;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .top,.tabs,.bar,.under,.install,.sync,.add,.act,.toast,.banner,dialog{display:none!important}
+  .top,.tabs,.me,.bar,.under,.install,.sync,.add,.act,.toast,.banner,dialog{display:none!important}
   .legend span{font-size:11px}
   .wrap{padding:0;max-width:none}
   .brand{color:#000}
@@ -253,6 +265,7 @@ summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font-wei
     <button class="btn" id="bMenu">Меню</button>
   </nav>
   <p class="sync" id="sync" role="status" hidden></p>
+  <div class="me" id="me" hidden><button type="button"></button></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabUa" style="--c:#1763b6"></button>
     <button role="tab" id="tabIt" style="--c:#178a4c"></button>
@@ -276,7 +289,7 @@ summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font-wei
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <dialog id="ask"><div class="dlg"><p id="askText"></p><div class="row"><button class="btn" id="askNo">Ні, залишити</button><button class="btn danger" id="askYes"></button></div></div></dialog>
-<dialog id="who" aria-labelledby="whoTitle"><div class="dlg"><h2 id="whoTitle">Чий це телефон?</h2><p>Пасажири, вписані з нього, будуть цього кольору на всіх телефонах.</p><div class="row"><button type="button" class="pair c1" data-pair="1"></button><button type="button" class="pair c2" data-pair="2"></button></div><div class="row"><button type="button" class="cancel" id="whoLater">Пізніше</button></div></div></dialog>
+<dialog id="who" aria-labelledby="whoTitle"><div class="dlg"><h2 id="whoTitle">Чий це телефон?</h2><p id="whoText" role="status"></p><div class="row"><button type="button" class="pair c1" data-pair="1"></button><button type="button" class="pair c2" data-pair="2"></button></div><div class="row"><button type="button" class="cancel" id="whoLater">Пізніше</button></div></div></dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
 <script>
@@ -334,7 +347,7 @@ const longDate=s=>{const d=toDate(s);return DAYS[d.getUTCDay()]+", "+d.getUTCDat
      settings          дні виїзду (час t) і назви пар name1, name2 (свій час nt1, nt2)
      pages["<розворот>:ua|it"]  дата сторінки (null = за розкладом)
      trips[id]         додаткові рейси, видалення лишає {del:true}
-     people[id]        пасажири, видалення лишає {del:true} без особистих даних; pair (1|2) це колір того, хто вписав, at коли; ed і edAt хто з іншим кольором міняв і коли
+     people[id]        пасажири (qty людей у записі, без поля 1; pt коли колір виправили), видалення лишає {del:true} без особистих даних; pair (1|2) це колір того, хто вписав, at коли; ed і edAt хто з іншим кольором міняв і коли
    Незнайомі поля пасажира й settings зберігаються; поле, якого немає в новішій версії, береться зі старішої,
    тому телефон зі старим блокнотом не стирає пару чи назви.
    Тижневі розвороти не зберігаються: вони рахуються, і їхній id (понеділок тижня) однаковий на всіх пристроях.
@@ -378,7 +391,14 @@ function newer(a,b){
 }
 function join(a,b){
   const w=newer(a,b), l=w===a?b:a;
-  return !l||w.del||l.del?w:Object.assign({},l,w);
+  return !l||w.del||l.del?w:withPair(Object.assign({},l,w),w,l);
+}
+/* колір запису: пізніше виправлення головніше; без виправлень той, що в першого (бази) */
+function withPair(out,first,second){
+  const src=(second.pt||0)>(first.pt||0)||!first.pair?second:first;
+  if(src.pair) out.pair=src.pair;
+  if(src.pt) out.pt=src.pt;
+  return out;
 }
 /* дні виїзду й кожна назва пари мають власний час зміни */
 const named=s=>!!(s.nt1||s.nt2);
@@ -420,7 +440,8 @@ function replaceWith(now,file){
     for(const id of new Set([...Object.keys(now[map]),...Object.keys(file[map])])){
       const f=file[map][id], t=stamp(now[map][id]);
       const was=now[map][id];
-      out[map][id]=f?Object.assign({},was&&!was.del?was:null,f,{t},was&&was.pair?{pair:was.pair}:null):map==="pages"?{date:null,manual:false,t}:{del:true,t};
+      out[map][id]=f?Object.assign({},was&&!was.del?was:null,f,{t},was&&was.pair?{pair:was.pair,pt:was.pt||0}:null,
+        was&&was.qty&&!f.qty?{qty:1}:null):map==="pages"?{date:null,manual:false,t}:{del:true,t};
     }
   return out;
 }
@@ -463,9 +484,11 @@ function normalize(o){
       r.msg={}; for(const [k] of MSG) r.msg[k]=m[k]===true;
       r.struck=x.struck===true;
       if(x.pair===1||x.pair===2) r.pair=x.pair;
+      if(Number.isInteger(x.qty)&&x.qty>=1&&x.qty<=QTY_MAX) r.qty=x.qty;
+      if(Number.isSafeInteger(x.pt)&&x.pt>0&&x.pt<8e15) r.pt=x.pt;
       if(x.ed===1||x.ed===2) r.ed=x.ed;
       for(const k of ["at","edAt"]) if(Number.isSafeInteger(x[k])&&x[k]>0&&x[k]<8e15) r[k]=x[k];
-      Object.assign(r,rest(x,[...Object.keys(r),"pair","ed","at","edAt"]));
+      Object.assign(r,rest(x,[...Object.keys(r),"pair","ed","at","edAt","qty","pt"]));
       if(!new RegExp("^"+SPREAD+":(ua|it)$").test(r.page)||(!r.last.trim()&&!r.first.trim())) bad();
       return r;
     })};
@@ -559,6 +582,7 @@ function setSync(state){
   const n=$("#sync"), text=STATE_TEXT[state]||"";
   n.hidden=!cloudOn||!text; if(n.textContent!==text) n.textContent=text;
   n.classList.toggle("bad",state==="badkey");
+  labelWho();
   $("#localNote").textContent=cloudOn&&accessKey()&&state!=="badkey"?"Записи передаються на телефони, підключені вашим посиланням.":"Записи поки лише на цьому пристрої. На інші телефони самі не переходять.";
 }
 function poke(){
@@ -594,9 +618,8 @@ function applyRemote(key,res,sent){
     /* якщо цей телефон запис не міняв, бере серверний; якщо міняли обидва, новішу зміну */
     const mine=local&&!(r.kind==="settings"&&local.t===0&&!named(local))&&(!b||canon(local)!==b.j);
     let w=mine?(r.kind==="settings"?joinSettings(local,v):join(local,v)):v;
-    /* чого в базі немає (стерла стара версія), те повертається з телефона й передається знову;
-       пара, яку база вже знає, головніша */
-    if(local&&!local.del&&!w.del) w=Object.assign({},local,w,v.pair?{pair:v.pair}:null);
+    /* чого в базі немає (стерла стара версія), те повертається з телефона й передається знову */
+    if(local&&!local.del&&!w.del) w=withPair(Object.assign({},local,w),v,local);
     if(r.kind==="page"&&w.date===null&&Object.values(st.people).some(p=>!p.del&&p.page===r.id)){
       const other=[local,v].find(x=>x&&x.date);
       if(other) w={date:other.date,manual:other.manual,t:w.t+1};
@@ -605,6 +628,7 @@ function applyRemote(key,res,sent){
     m.base[k]={seq:r.seq,j:canon(v)};
   }
   if(res.seq>m.since) m.since=res.seq;
+  m.ok=!res.more||m.ok===true;
   if(canon(st)!==before){
     const ok=write(st); render(); /* відкрита форма не перемальовується */
     if(!ok) return false;
@@ -631,6 +655,7 @@ async function sync(){
       if(!res.more&&!pending(latest(),readMeta(key)).length) break;
     }
     setSync(pending(latest(),readMeta(key)).length?"sending":"sent");
+    afterSync();
   }catch(e){
     if(e&&e.state==="badkey") deadKey=key;
     setSync((e&&e.state)||"error");
@@ -640,44 +665,98 @@ async function sync(){
   }
 }
 function connect(key){
-  memKey=key; deadKey="";
+  memKey=key; deadKey=""; prompted=false;
   try{localStorage.setItem(ACCESS,key);}catch(e){}
   setSync("sending"); render(); sync();
   if(!myPair()&&!INAPP) askWho(); /* вбудований браузер вибір не збереже для додатка */
 }
-/* «Додати»: записи, яких ще не було в спільному блокноті, отримують пару цього телефона */
-function tagLocal(){
+/* «Додати»: записи, яких ще не було в спільному блокноті, отримають колір цього телефона,
+   щойно його виберуть */
+function markLocal(){
   let sent={};
   try{sent=JSON.parse(localStorage.getItem(SYNC_META)).base||{};}catch(e){}
-  const st=latest();
-  for(const id in st.people){
+  const st=latest(), ids=Object.keys(st.people).filter(id=>!st.people[id].del&&!st.people[id].pair&&!sent["person:"+id]);
+  try{localStorage.setItem(TAG,JSON.stringify(ids));}catch(e){}
+}
+function tagLocal(){
+  if(!myPair()||!ready()) return;
+  let ids; try{ids=JSON.parse(localStorage.getItem(TAG));}catch(e){}
+  if(!Array.isArray(ids)) return;
+  const st=latest(); let changed=false;
+  for(const id of ids){
     const p=st.people[id];
-    if(!p.del&&!p.pair&&!sent["person:"+id]) st.people[id]=Object.assign({},p,{pair:myPair()});
+    if(p&&!p.del&&!p.pair){st.people[id]=Object.assign({},p,{pair:myPair()});changed=true;}
   }
-  write(st);
+  try{localStorage.removeItem(TAG);}catch(e){}
+  if(changed){write(st);render();}
+}
+function afterSync(){
+  labelWho(); renderMe(); tagLocal();
+  if(!myPair()&&!prompted&&!INAPP&&!dlg.open&&!$("#ask").open) askWho();
 }
 
-/* ---------- пари ---------- */
-const PAIR=APP+":pair", NAME_PAIR=20, DEF={1:"Ігор і Аня",2:"Батьки"};
-let memPair=0;
+/* ---------- чий телефон ---------- */
+/* ключ pair2: вибори з попередньої версії могли бути помилковими, тому питаємо ще раз */
+const PAIR=APP+":pair2", TAG=APP+":tag", NAME_PAIR=20, DEF={1:"Бурштиновий",2:"Фіолетовий"};
+let memPair=0, prompted=false;
 const shared=()=>cloudOn&&!!accessKey();
+/* назви вже отримані з бази (телефони, що обмінювалися раніше, їх мають) */
+const ready=()=>{if(!shared()) return false; const m=readMeta(accessKey()); return m.ok===true||(m.ok===undefined&&m.since>0);};
 function myPair(){let v=memPair; try{v=+localStorage.getItem(PAIR)||memPair;}catch(e){} return v===1||v===2?v:0;}
-function setPair(n){memPair=n; try{localStorage.setItem(PAIR,String(n));}catch(e){}}
+function setPair(n){memPair=n; try{localStorage.setItem(PAIR,String(n));}catch(e){} renderMe(); tagLocal();}
 const pairName=n=>S.settings["name"+n]||DEF[n];
+/* ім’я на кнопці разом із назвою кольору */
+function pairButton(n,attrs){
+  const b=el("button",Object.assign({type:"button",class:"pair c"+n},attrs));
+  fill(b,n); return b;
+}
+function fill(b,n){
+  const name=pairName(n), color=DEF[n].toLowerCase(), key=name+"|"+color;
+  if(b.dataset.label===key) return;
+  b.dataset.label=key; b.textContent=name;
+  if(name!==DEF[n]) b.append(el("small",null," "+color));
+}
 /* «27 грудня, 15:40» */
 const moment=ms=>{const d=new Date(ms), y=d.getFullYear(); return d.getDate()+" "+MONTHS[d.getMonth()]+(y===new Date().getFullYear()?"":" "+y)+", "+pad(d.getHours())+":"+pad(d.getMinutes());};
 /* позначка, що запис іншого кольору змінював цей телефон */
 const touched=p=>shared()&&p.pair&&myPair()&&myPair()!==p.pair?{ed:myPair(),edAt:Date.now()+offset}:null;
-function labelPairs(){for(const b of document.querySelectorAll("button[data-pair]")) b.textContent=pairName(+b.dataset.pair);}
+function labelWho(){
+  if(!S) return;
+  for(const b of document.querySelectorAll("button[data-pair]")) fill(b,+b.dataset.pair);
+  const ok=ready();
+  $("#who .row").hidden=!ok;
+  const text=ok?"Пасажири, вписані з нього, будуть цього кольору на всіх телефонах."
+    :["offline","error"].includes(syncState)?"Немає зв’язку з базою, назви ще не отримані. Спитаємо, коли з’явиться інтернет."
+    :syncState==="badkey"?"Посилання не діє, назви не отримані.":"Отримую назви…";
+  if($("#whoText").textContent!==text) $("#whoText").textContent=text;
+}
+function renderMe(){
+  const box=$("#me"), b=box.firstElementChild, n=myPair();
+  box.hidden=!shared();
+  b.className=n?"c"+n:"";
+  b.textContent="Цей телефон: "+(n?pairName(n):"не вибрано");
+}
 let asking=null;
 function askWho(){
   if(asking) return asking;
   const w=$("#who");
-  labelPairs(); w.showModal();
-  return asking=new Promise(res=>w.addEventListener("close",()=>{asking=null;res(!!myPair());},{once:true}));
+  prompted=true; labelWho(); w.showModal();
+  return asking=new Promise(res=>w.addEventListener("close",()=>{asking=null;if(!ready()) prompted=false; /* відклали без назв: спитаємо, коли отримаємо */ res(!!myPair());},{once:true}));
 }
 for(const b of document.querySelectorAll("#who .pair")) b.onclick=()=>{setPair(+b.dataset.pair);$("#who").close();};
 $("#whoLater").onclick=()=>$("#who").close();
+/* зміна вже зробленого вибору: лише з підтвердженням */
+async function choosePair(n){
+  if(myPair()===n) return;
+  if(myPair()&&!await ask("Закріпити цей телефон за «"+pairName(n)+"» ("+DEF[n].toLowerCase()+" колір)? Нові записи з нього будуть цього кольору.","Так, змінити")) return;
+  setPair(n); dlg.close(); toast("Цей телефон: "+pairName(n));
+}
+const choices=()=>el("div",{class:"row"},...[1,2].map(n=>pairButton(n,{"data-pair":n,"aria-pressed":String(myPair()===n),onclick:()=>choosePair(n)})));
+function openMine(){
+  if(!myPair()||!ready()) return void askWho();
+  open(el("h2",null,"Чий це телефон?"),el("p",null,"Зміна стосується лише нових записів."),choices(),el("div",{class:"row"},closeBtn()));
+}
+$("#me button").onclick=openMine;
 function openNames(){
   const inputs=[1,2].map(n=>{const i=el("input",{maxlength:NAME_PAIR,autocomplete:"off",placeholder:DEF[n],class:"name"+n}); i.value=pairName(n); return i;});
   const was=inputs.map(i=>i.value);
@@ -694,13 +773,13 @@ function openNames(){
       })) toast("Назви збережено");
     }},
     el("h2",null,"Назви кольорів"),
-    el("p",null,"Назви бачать усі підключені телефони."),
+    el("p",null,"Назва зміниться для всіх телефонів і записів цього кольору. Щоб змінити колір цього телефона, натисніть «Цей телефон» на головному екрані."),
     el("label",{class:"f c1"},"Бурштиновий колір",inputs[0]),el("label",{class:"f c2"},"Фіолетовий колір",inputs[1]),
     el("div",{class:"row"},closeBtn("Скасувати"),el("button",{class:"btn primary",type:"submit"},"Зберегти"))));
 }
 function resetLocal(){
   memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){}
-  forgetMeta();
+  forgetMeta(); try{localStorage.removeItem(TAG);}catch(e){}
   epoch=uid("e"); try{localStorage.setItem(EPOCH,epoch);}catch(e){}
   write(blank()); cur={id:ordered()[0].id,side:cur.side}; render();
 }
@@ -724,10 +803,7 @@ async function useKey(key){
   }},"Почати зі спільного");
   open(el("h2",null,"Спільний блокнот"),
     el("p",null,"На цьому телефоні є "+countText(n)+". Додати їх до спільного блокнота?"),
-    el("div",{class:"row"},el("button",{type:"button",class:"btn primary",onclick:async()=>{
-      if(!myPair()&&!await askWho()) return;
-      tagLocal(); dlg.close(); connect(key);
-    }},"Додати"),fresh),
+    el("div",{class:"row"},el("button",{type:"button",class:"btn primary",onclick:()=>{markLocal(); dlg.close(); connect(key);}},"Додати"),fresh),
     el("p",null,"«Почати зі спільного»: записи з цього телефона не передаються. Спершу вони збережуться копією у файл."),
     err,
     el("button",{type:"button",class:"cancel",onclick:tryClose},"Не підключати"));
@@ -763,7 +839,7 @@ function openPaste(){
 }
 async function disconnect(){
   if(!await ask("Відключити цей телефон від спільного блокнота? Записи на ньому лишаться, але передаватися перестануть.","Так, відключити")) return;
-  memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){} forgetMeta(); dlg.close(); setSync("nokey"); render();
+  memKey=""; try{localStorage.removeItem(ACCESS);}catch(e){} forgetMeta(); try{localStorage.removeItem(TAG);}catch(e){} dlg.close(); setSync("nokey"); render();
 }
 
 /* ---------- телефон і посилання ---------- */
@@ -1013,17 +1089,20 @@ function fitDialog(){
 /* ---------- відображення ---------- */
 let cur={id:"w"+FIRST_MONDAY,side:"ua"};
 const wide=()=>matchMedia("(min-width:880px)").matches;
-const active=list=>list.filter(p=>!p.struck).length;
+const QTY_MAX=60;
+const qty=p=>p.qty||1;
+/* скільки людей у невикреслених записах */
+const active=list=>list.reduce((n,p)=>n+(p.struck?0:qty(p)),0);
+const people=n=>n+" "+(n%10===1&&n%100!==11?"людина":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"люди":"людей");
 const fullName=p=>[p.last,p.first,p.middle].filter(Boolean).join(" ");
 
 function row(p,num,side){
   const edit=()=>openForm(side,p.id);
   const li=el("li",{class:"p"+(p.struck?" struck":"")+(p.pair?" c"+p.pair:""),"data-pid":p.id});
   if(p.pair) li.append(el("span",{class:"sr"},"Колір: "+pairName(p.pair)+". "));
-  if(p.note) li.append(el("button",{class:"note",onclick:edit},T(p.note)));
   li.append(el("button",{class:"main"+(p.from?" routed":""),onclick:edit,title:"Змінити запис"},
     el("span",{class:"num"},T(p.struck?"—":num+".")),
-    el("span",{class:"t who"},fullName(p)),
+    el("span",{class:"t who"},fullName(p),qty(p)>1?el("span",{class:"qty"},people(qty(p))):null),
     el("span",{class:"t city"},...(p.from?[el("span",{class:"from"},p.from+" →")," ",el("span",{class:"to"},p.city||"?")]:[p.city]))));
   const c=el("div",{class:"contacts"});
   const info=phoneInfo(p.phone);
@@ -1048,17 +1127,18 @@ function row(p,num,side){
   else c.append(el("span",{class:"acts"},el("button",{class:"act","aria-label":"Викреслити",title:"Викреслити",onclick:()=>setStruck(side,p.id,true)},
     el("span",{class:"t full"},"Викреслити"),el("span",{class:"t short","aria-hidden":"true"},"✕"))));
   li.append(c);
+  if(p.note) li.append(el("button",{class:"note",onclick:edit},T(p.note)));
   return li;
 }
 function legend(list){
   const pairs=[1,2].filter(n=>shared()||list.some(p=>p.pair===n));
   if(!pairs.length) return null;
-  const count=n=>list.filter(p=>!p.struck&&(p.pair||0)===n).length, none=count(0);
+  const count=n=>active(list.filter(p=>(p.pair||0)===n)), none=count(0);
   return el("div",{class:"count legend"},...pairs.map(n=>el("span",{class:"c"+n},pairName(n)+": "+count(n))),none?el("span",null,"Без кольору: "+none):null);
 }
 function render(){
-  labelPairs();
   const all=ordered();
+  labelWho(); renderMe();
   if(!all.some(x=>x.id===cur.id)) cur.id=all[0].id;
   const s=all.find(x=>x.id===cur.id);
   $("#book").dataset.side=cur.side;
@@ -1067,6 +1147,7 @@ function render(){
     let num=0;
     const ol=el("ol");
     for(const p of page.list) ol.append(row(p,p.struck?0:++num,side));
+    const total=active(page.list);
     box.textContent="";
     box.append(
       el("div",{class:"flag","aria-hidden":"true"},el("i"),el("i"),side==="it"?el("i"):null),
@@ -1074,12 +1155,12 @@ function render(){
         el("h2",null,SIDE[side]),
         el("div",{class:"route"},side==="ua"?END.ua+" – "+END.it:END.it+" – "+END.ua),
         el("button",{class:"date",onclick:()=>openDate(side)},longDate(page.date),el("small",null,"натисніть, щоб змінити дату")),
-        el("div",{class:"count"},"Пасажирів: "+num),
+        el("div",{class:"count"},"Пасажирів: "+total+(total!==num?" (записів: "+num+")":"")),
         legend(page.list)),
       el("div",{class:"sheet"},page.list.length?ol:el("p",{class:"empty"},T("Ще нікого не вписано."))),
       el("button",{class:"btn add",onclick:()=>openForm(side)},"+ Вписати пасажира "+(side==="ua"?"з України":"з Італії")));
     const tab=$(side==="ua"?"#tabUa":"#tabIt");
-    tab.textContent=SIDE[side]+" · "+num;
+    tab.textContent=SIDE[side]+" · "+total;
     tab.setAttribute("aria-selected",String(cur.side===side));
   }
   const i=all.indexOf(s);
@@ -1231,6 +1312,18 @@ function openForm(side,pid,done){
     field("tgNick","Нікнейм Telegram",{placeholder:"@nickname",autocapitalize:"none"}),
     field("fbLink","Посилання Messenger",{placeholder:"m.me/…",autocapitalize:"none"}));
   extra.open=!!(old&&(old.tgNick||old.fbLink));
+  const count=el("input",{type:"text",inputmode:"numeric",maxlength:2,autocomplete:"off","aria-label":"Скільки людей",enterkeyhint:"done"});
+  const howMany=()=>Math.min(QTY_MAX,Math.max(1,parseInt(count.value,10)||1));
+  count.value=old?qty(old):1;
+  count.addEventListener("input",()=>count.value=count.value.replace(/\D/g,""));
+  count.addEventListener("change",()=>count.value=howMany());
+  count.addEventListener("focus",()=>count.select());
+  const stepBtn=(d,sign,label)=>el("button",{type:"button",class:"btn","aria-label":label,onclick:()=>{count.value=Math.min(QTY_MAX,Math.max(1,howMany()+d));}},sign);
+  const stepper=el("div",{class:"stepper"},el("span",null,"Скільки людей"),el("div",null,stepBtn(-1,"−","Менше"),count,stepBtn(1,"+","Більше")));
+  let color=old&&old.pair||0;
+  const colors=old&&shared()?el("div",{class:"f"},"Колір запису",el("div",{class:"paircc"},...[1,2].map(n=>pairButton(n,{"data-pair":n,"aria-pressed":String(color===n),onclick:e=>{
+    color=n; for(const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed",String(b===e.currentTarget));
+  }})))):null;
   const err=el("p",{class:"err",role:"alert"});
   const id=old?old.id:uid("p");
   const collect=()=>{
@@ -1245,6 +1338,8 @@ function openForm(side,pid,done){
     else if(info&&info.good) r.phone=info.intl;
     const o={}; for(const k in LIM) o[k]=r[k];
     o.msg={}; for(const [k] of MSG) o.msg[k]=checks[k].checked;
+    /* одна людина в новому записі поля не потребує */
+    if(howMany()>1||(old&&old.qty)) o.qty=howMany();
     return o;
   };
   let busy=false;
@@ -1255,7 +1350,8 @@ function openForm(side,pid,done){
     const rec=collect();
     if(!rec.last&&!rec.first){err.textContent="Впишіть ім’я або прізвище.";inp.name.focus();return;}
     busy=true;
-    if(!old&&shared()&&!myPair()&&!await askWho()){busy=false;err.textContent="Щоб вписати, виберіть, чий це телефон. Введене не зникло.";return;}
+    /* назв ще немає: запис не губимо, колір можна поставити потім */
+    if(!old&&shared()&&!myPair()&&!await askWho()&&ready()){busy=false;err.textContent="Щоб вписати, виберіть, чий це телефон. Введене не зникло.";return;}
     const there=latest().people[id];
     if(old&&JSON.stringify(there)!==before&&!await ask("Цей запис тим часом змінили на іншому телефоні або в іншій вкладці. Зберегти вашу версію?","Так, зберегти")){busy=false;return;}
     const ok=commit(st=>{
@@ -1264,17 +1360,20 @@ function openForm(side,pid,done){
       const order=live?live.order:Math.max(Date.now(),...s[side].list.map(p=>p.order+1));
       /* пара визначається раз, коли вписують; зміна запису її не чіпає */
       const pair=live?live.pair:old?old.pair:shared()?myPair():0;
-      const changed=live&&Object.keys(rec).some(k=>canon(rec[k])!==canon(live[k]));
-      st.people[id]=Object.assign({},live,{page:key,order,t:stamp(prev),del:false},rec,{struck:live?live.struck:false},pair?{pair}:null,
-        live?(changed?touched(live):null):{at:old&&old.at||Date.now()+offset});
+      const changed=live&&Object.keys(rec).some(k=>canon(rec[k])!==canon(k==="qty"?qty(live):live[k]));
+      /* виправлення кольору в «Додатково» */
+      const fix=live&&color&&color!==(old&&old.pair||0)?{pair:color,pt:Math.max(Date.now()+offset,(live.pt||0)+1)}:null;
+      st.people[id]=Object.assign({},live,{page:key,order,t:stamp(prev),del:false},rec,{struck:live?live.struck:false},pair?{pair}:null,fix,
+        live?(changed?touched(Object.assign({},live,fix)):null):{at:old&&old.at||Date.now()+offset});
       /* перший запис закріплює дату сторінки, щоб зміна днів її не пересунула */
       const pg=st.pages[key];
       if(!pg||pg.date===null) st.pages[key]={date:s[side].date,manual:false,t:pg?pg.t:1};
     });
     if(!ok){busy=false;err.textContent="Цю сторінку прибрали в іншій вкладці. Скопіюйте дані й відкрийте потрібний рейс.";return;}
-    if(more&&!unsaved) return openForm(side,null,"✓ Вписано: "+fullName(rec));
+    const bare=!old&&shared()&&!myPair()?". Без кольору: його можна поставити в записі, коли буде інтернет":"";
+      if(more&&!unsaved) return openForm(side,null,"✓ Вписано: "+fullName(rec)+bare);
     dlg.close(); flashRow(id);
-    if(!old&&!unsaved) toast("Вписано: "+fullName(rec));
+    if(!old&&!unsaved) toast("Вписано: "+fullName(rec)+bare);
   }
   form=el("form",{class:"person",onsubmit:submit,novalidate:true},
     el("h2",null,old?"Змінити запис":"Новий пасажир"),
@@ -1285,6 +1384,7 @@ function openForm(side,pid,done){
     fieldName,
     phone,
     places,
+    stepper,
     el("div",{class:"checks",role:"group","aria-label":"Месенджер"},...boxes),
     note,
     extra,
@@ -1297,12 +1397,14 @@ function openForm(side,pid,done){
     if(e.key!=="Enter"||e.defaultPrevented||e.isComposing||e.shiftKey||!e.target.name||e.target.type==="checkbox") return;
     e.preventDefault(); next(e.target);
   });
+  if(colors) extra.append(colors);
   picker=phoneField(inp.phone,onPhone);
   inp.note.addEventListener("input",grow);
   (extra.open?inp.fbLink:inp.note).setAttribute("enterkeyhint","done");
   open(form); onPhone(); grow();
-  const start=JSON.stringify(collect());
-  dirty=()=>JSON.stringify(collect())!==start;
+  const state=()=>JSON.stringify([collect(),color]);
+  const start=state();
+  dirty=()=>state()!==start;
   if(!old) inp.name.focus(); else dlg.focus();
 }
 function flashRow(pid){
@@ -1414,12 +1516,7 @@ function openSettings(){
 }
 function openMenu(){
   const item=(t,f)=>el("button",{class:"btn",onclick:f},t);
-  const who=shared()?[el("p",null,myPair()?"Цей телефон: "+pairName(myPair())+". Зміна стосується лише нових записів.":"Чий це телефон?"),
-    el("div",{class:"row"},...[1,2].map(n=>el("button",{type:"button",class:"pair c"+n,"data-pair":n,"aria-pressed":String(myPair()===n),
-      onclick:async()=>{
-        if(myPair()===n) return;
-        if(myPair()&&!await ask("Закріпити цей телефон за кольором «"+pairName(n)+"»? Нові записи з нього будуть цього кольору.","Так, змінити")) return;
-        setPair(n);dlg.close();toast("Нові записи: "+pairName(n));}},pairName(n))))]:[];
+  const who=shared()&&ready()?[el("p",null,myPair()?"Цей телефон: "+pairName(myPair())+". Зміна стосується лише нових записів.":"Чий це телефон?"),choices()]:[];
   open(el("h2",null,"Меню"),...who,el("div",{class:"menu"},
     shared()?item("Назви кольорів",openNames):null,
     item("+ Додати рейс",()=>{dlg.close();addTrip();}),
@@ -1603,7 +1700,7 @@ function start(){
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   const fromLink=!!keyFrom(location.hash);
   setSync(""); takeKey(); sync();
-  if(!fromLink&&!locked&&shared()&&!myPair()&&!INAPP) askWho();
+  if(!fromLink&&!locked&&ready()&&!myPair()&&!INAPP) askWho();
 }
 window.addEventListener("hashchange",takeKey);
 window.addEventListener("online",sync);
